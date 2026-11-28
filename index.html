@@ -73,7 +73,7 @@ nav button .ic{font-size:1.9em;line-height:1.1}
 nav button.on{color:var(--terra);background:#FFF1E8}
 nav button.plus .ic{background:var(--terra);color:#fff;border-radius:50%;width:54px;height:54px;display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 4px 12px rgba(226,114,91,.5)}
 .dot{position:absolute;top:2px;right:18%;background:#D9534F;color:#fff;border-radius:999px;font-size:.85em;min-width:22px;height:22px;display:flex;align-items:center;justify-content:center;padding:0 5px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:6px;margin-bottom:8px}
 .tabs .chip{white-space:nowrap}
 .tips{background:#EAF6E0;border:2px solid #CFE6BB}
 .tips summary{font-weight:800;cursor:pointer}
@@ -544,7 +544,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "28-11-2026 19:15";
+var VERSION = "28-11-2026 19:34";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -898,7 +898,7 @@ function rulesHtml() {
     '<li>Οι αγγελίες είναι αληθινές. Τα χρήματα συμφωνούνται απευθείας μεταξύ μας· η Αυλή δεν μεσολαβεί.</li>' +
     '<li>Όλα σβήνονται αυτόματα σε 30 ημέρες. Κρατώ τα πρωτότυπα στη συσκευή μου.</li>' +
     '<li>Δεν δημοσιεύω τηλέφωνο, διεύθυνση ή φωτογραφία άλλου χωρίς τη συγκατάθεσή του.</li>' +
-    '<li>Στο παζάρι απαγορεύονται όπλα, φάρμακα, ουσίες, ζώα προς πώληση, κλεμμένα ή παράνομα πράγματα.</li>' +
+    '<li>Στο παζάρι απαγορεύονται όπλα, φάρμακα, ουσίες, κλεμμένα ή παράνομα πράγματα. Τα ζώα δεν πουλιούνται· μπορούν μόνο να χαριστούν σε καλά χέρια (🎁 Χαρίζω).</li>' +
     '<li>Όχι διαφημίσεις και μαζικά μηνύματα· η Αυλή είναι για ανθρώπους, όχι για επιχειρήσεις.</li>' +
     '<li>Διαφωνούμε με ευγένεια, ειδικά για πολιτικά και θρησκευτικά θέματα.</li>' +
     '<li>Μέλη από 16 ετών· μικρότερα μόνο μαζί με γονιό.</li>' +
