@@ -21,7 +21,7 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--
 header h1{margin:0;font-size:1.35em;flex:1;font-weight:800;letter-spacing:.3px}
 header .sub{font-size:.7em;opacity:.95;font-weight:500;display:block}
 header h1{white-space:normal;min-width:0;line-height:1.15}header .sub{white-space:normal}header button{flex:none}
-@media (max-width:440px){header{padding-left:12px;padding-right:12px;gap:8px}header h1{font-size:1.15em}header .sub{font-size:.68em}header>div{font-size:1.6em!important}}
+@media (max-width:440px){header{padding-left:12px;padding-right:12px;gap:8px}header h1{font-size:1.15em}header .sub{font-size:.68em}}
 main{max-width:720px;margin:0 auto;padding:16px 14px}
 .demo{background:#FFF1B8;border:2px dashed var(--sun);border-radius:16px;padding:10px 14px;margin-bottom:14px;font-size:.85em}
 .card{background:var(--card);border-radius:22px;padding:18px;margin:0 0 16px;box-shadow:0 2px 10px rgba(120,80,40,.08);border:1px solid var(--line)}
@@ -106,6 +106,10 @@ footer a{color:var(--soft)}
 .big-choice button{min-height:120px;flex-direction:column;font-size:1em}
 .big-choice .ic{font-size:2em}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.htabs{flex:1;display:flex;gap:10px;min-width:0;align-items:stretch}
+.htab{flex:1;border:0;background:none;color:#fff;font-weight:800;font-size:1.35em;text-align:left;line-height:1.15;cursor:pointer;padding:8px 10px;border-radius:16px;font-family:inherit}
+.htab.on{background:rgba(255,255,255,.25);box-shadow:inset 0 -4px 0 rgba(255,255,255,.9)}
+@media (max-width:520px){.htabs{gap:6px}.htab{flex:1 1 0;font-size:.98em;padding:6px 4px;text-align:center}header{gap:6px!important;padding-left:8px!important;padding-right:8px!important}.hbtn{width:44px!important;height:44px!important;font-size:1.15em!important}}
 .hbtn{border:0;background:rgba(255,255,255,.95);border-radius:50%;width:52px;height:52px;font-size:1.4em;cursor:pointer;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .trbtn{border:0;background:none;color:var(--sky);font-weight:700;cursor:pointer;padding:6px 0;font-size:.85em}
 .invite{text-align:center;background:linear-gradient(160deg,#FFF6E0,#FFE6DA);border:2px solid #F7D9B5}
@@ -114,8 +118,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </head>
 <body>
 <header>
-  <div style="font-size:2em;cursor:pointer" onclick="goHome()" title="Αρχή">🏡</div>
-  <h1 style="cursor:pointer" onclick="goHome()"><span id="htitle">Η Αυλή μας</span><span class="sub" id="hsub">ένας ζεστός κύκλος φίλων</span></h1>
+  <div class="htabs"><button class="htab on" id="tabAvli" onclick="goHome()">🏡 Η Αυλή μας</button><button class="htab" id="tabMarket" onclick="goMarket()">🧺 Το Παζάρι της παρέας</button></div>
   <button class="hbtn" onclick="pickLang()" title="Γλώσσα">🌐</button>
   <button class="hbtn" onclick="openInfo()" title="Οδηγός">ℹ️</button>
 </header>
@@ -359,6 +362,9 @@ var AvliCore = (function () {
       }
       return out;
     }
+    if (path === "cats") {
+      return { cats: (await all(db, "SELECT DISTINCT category FROM posts WHERE section='market' AND country=? AND category != '' ORDER BY category", [cc(query.country)])).map(function (r) { return r.category; }) };
+    }
     if (path === "areas") {
       return { areas: (await all(db, "SELECT DISTINCT area FROM posts WHERE country=? AND area != '' ORDER BY area", [cc(query.country)])).map(function (r) { return r.area; }) };
     }
@@ -412,7 +418,7 @@ var AvliCore = (function () {
       var kind = str(body.kind, 30);
       var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
       if (okKinds.indexOf(kind) < 0) kind = section === "market" ? "Πουλάω" : "Σκέψη";
-      var cat = section === "market" ? (CATS.indexOf(body.category) >= 0 ? body.category : "Άλλα") : "";
+      var cat = section === "market" ? (str(body.category, 40) || "Άλλα") : "";
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
       if (yt === null) throw E(400, "Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
@@ -538,7 +544,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "28-11-2026 09:57";
+var VERSION = "28-11-2026 19:15";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -840,10 +846,10 @@ function render() {
 function go(v) { S.info = false; S.view = v; render(); }
 function goHome() { closeModal(); S.info = false; S.draft = null; S.filters = { avli: "", market: "", cat: "", search: "", area: "" }; S.view = "avli"; render(); }
 function setHeader(v) {
-  var m = v === "market";
-  document.getElementById("htitle").textContent = m ? "Το παζάρι της παρέας" : "Η Αυλή μας";
-  document.getElementById("hsub").innerHTML = esc(m ? "στην αυλή μας" : "ένας ζεστός κύκλος φίλων") + (S.me ? ' · <span data-u>' + esc(cfull(curCountry())) + '</span>' : "");
+  document.getElementById("tabAvli").classList.toggle("on", v !== "market");
+  document.getElementById("tabMarket").classList.toggle("on", v === "market");
 }
+function goMarket() { closeModal(); S.info = false; S.draft = null; S.view = "market"; if (!S.me) { toast("Γράψε πρώτα το όνομά σου για να μπεις 🌻"); } render(); }
 function openInfo() { closeModal(); S.info = true; render(); }
 function closeInfo() { S.info = false; render(); }
 function drawNav() {
@@ -1019,15 +1025,16 @@ async function renderFeed(section, more) {
   if (!more) {
     var h = demoBanner() + expiringBanner() + '<button class="btn big ghost" style="justify-content:space-between;margin:0 0 12px" onclick="pickCountry()"><span style="text-align:left">📍 ' + esc(cfull(curCountry())) + '</span><span style="white-space:nowrap;color:var(--sky)">🌍 Άλλη χώρα</span></button>';
     if (isM) {
-      h += '<h2 style="margin:4px 0 2px;color:var(--olive)">🧺 Το παζάρι της παρέας στην αυλή μας</h2><div class="hint" style="margin-bottom:10px">Πουλάμε, ψάχνουμε, χαρίζουμε και ζητάμε, με εμπιστοσύνη και καλοσύνη.</div><div class="tabs">' + ['', 'Πουλάω', 'Ψάχνω', 'Χαρίζω', 'Χρειάζομαι'].map(function (k) {
+      h += '<button class="btn big olive" style="margin:0 0 14px" onclick="startNew(\'market\')">➕ Βάλε τη δική σου αγγελία</button><div class="hint" style="margin-bottom:10px">Πουλάμε, ψάχνουμε, χαρίζουμε και ζητάμε, με εμπιστοσύνη και καλοσύνη.</div><div class="tabs">' + ['', 'Πουλάω', 'Ψάχνω', 'Χαρίζω', 'Χρειάζομαι'].map(function (k) {
         var lab = { "": "Όλα", "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι" }[k];
         return '<button class="chip ' + (f.market === k ? "on" : "") + '" onclick="S.filters.market=\'' + k + '\';renderFeed(\'market\')">' + lab + '</button>';
       }).join("") + '</div>' +
-        '<div class="row" style="margin-bottom:12px"><select style="flex:1" onchange="S.filters.cat=this.value;renderFeed(\'market\')"><option value="">Όλες οι κατηγορίες</option>' +
+        '<div class="row" style="margin-bottom:12px"><select id="fcat" style="flex:1" onchange="S.filters.cat=this.value;renderFeed(\'market\')"><option value="">Όλες οι κατηγορίες</option>' +
         S.ping.cats.map(function (c) { return '<option ' + (f.cat === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></div>' +
         '<div class="row" style="margin-bottom:12px"><select id="farea" style="flex:1" onchange="S.filters.area=this.value;renderFeed(\'market\')"><option value="">📍 Όλες οι περιοχές</option></select></div>' +
         '<div class="row" style="margin-bottom:12px"><input type="text" id="srch" style="flex:1" placeholder="🔎 Αναζήτηση, π.χ. Πάφος, ψυγείο" value="' + esc(f.search) + '" onkeydown="if(event.key===\'Enter\'){S.filters.search=this.value;renderFeed(\'market\')}"><button class="btn small sky" onclick="S.filters.search=document.getElementById(\'srch\').value;renderFeed(\'market\')">Βρες</button></div>' + tipsHtml();
     } else {
+      h += '<button class="btn big" style="margin:0 0 14px" onclick="startNew(\'avli\')">➕ Γράψε κάτι στην Αυλή</button>';
       h += '<div class="tabs">' + [''].concat(S.ping.kinds).map(function (k) {
         return '<button class="chip ' + (f.avli === k ? "on" : "") + '" onclick="S.filters.avli=\'' + k + '\';renderFeed(\'avli\')">' + (k || "Όλα") + '</button>';
       }).join("") + '</div>';
@@ -1036,6 +1043,7 @@ async function renderFeed(section, more) {
     $app.innerHTML = h; S.oldest = null;
   }
   try {
+    if (isM && !more) api("cats", { query: { country: curCountry() } }).then(function (r) { var sel = document.getElementById("fcat"); if (!sel) return; r.cats.forEach(function (c) { if (S.ping.cats.indexOf(c) >= 0) return; var o = document.createElement("option"); o.value = c; o.textContent = c; if (c === f.cat) o.selected = true; sel.appendChild(o); }); }).catch(function () { });
     if (isM && !more) areasFor(curCountry()).then(function (list) { var sel = document.getElementById("farea"); if (!sel) return; list.forEach(function (a) { var o = document.createElement("option"); o.value = a; o.textContent = a; if (a === f.area) o.selected = true; sel.appendChild(o); }); });
     var q = { country: curCountry(), area: isM ? f.area : "", section: section, kind: isM ? f.market : f.avli, category: isM ? f.cat : "", search: isM ? f.search : "", before: more ? S.oldest : "" };
     var r = await api("feed", { query: q });
@@ -1136,7 +1144,10 @@ function renderNew() {
   var h = demoBanner() + '<div class="card"><h2 style="margin-top:0">' + (isM ? "🧺 Νέα αγγελία στο παζάρι της παρέας στην αυλή μας" : "🏡 Νέα ανάρτηση") + '</h2>' +
     '<label>Είδος</label><div class="chips">' + kinds.map(function (k) { return '<button class="chip ' + (d.kind === k ? "on" : "") + '" onclick="saveDraft();S.draft.kind=\'' + k + '\';renderNew()">' + labels[k] + '</button>'; }).join("") + '</div>';
   if (isM) {
-    h += '<label>Κατηγορία</label><select id="dcat">' + S.ping.cats.map(function (c) { return '<option ' + (d.category === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select>';
+    var ownCat = d.category && S.ping.cats.indexOf(d.category) < 0;
+    h += '<label>Κατηγορία</label><select id="dcat" onchange="document.getElementById(\'dcatown\').style.display=this.value===\'__o\'?\'block\':\'none\'">' + S.ping.cats.map(function (c) { return '<option ' + (d.category === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") +
+      '<option value="__o"' + (ownCat ? " selected" : "") + '>✏️ Δική μου κατηγορία…</option></select>' +
+      '<input type="text" id="dcatown" maxlength="40" placeholder="Γράψε την κατηγορία, π.χ. Πουλιά" value="' + esc(ownCat ? d.category : "") + '" style="margin-top:8px;display:' + (ownCat ? "block" : "none") + '">';
     h += '<label>Τίτλος</label><input type="text" id="dtitle" maxlength="120" placeholder="π.χ. Διαμέρισμα 2 υπνοδωματίων" value="' + esc(d.title || "") + '">';
     if (d.kind !== "Χαρίζω") h += '<label>' + (d.kind === "Πουλάω" ? "Τιμή" : "Ποσό που διαθέτω (προαιρετικά)") + '</label><input type="text" id="dprice" maxlength="40" placeholder="π.χ. 120 €" value="' + esc(d.price || "") + '">';
     var regs = REGIONS[curCountry()] || [], ar = d.area != null ? d.area : (S.me.area || ""), other = ar && regs.indexOf(ar) < 0;
@@ -1161,7 +1172,7 @@ function saveDraft() {
   var d = S.draft; if (!d) return;
   ["title", "body", "price", "area"].forEach(function (k) { var el = document.getElementById("d" + k); if (el) d[k] = el.value; });
   var asel = document.getElementById("dareasel"); if (asel && asel.value !== "__o") d.area = asel.value;
-  var c = document.getElementById("dcat"); if (c) d.category = c.value;
+  var c = document.getElementById("dcat"); if (c) d.category = c.value === "__o" ? document.getElementById("dcatown").value.trim() : c.value;
   var y = document.getElementById("dyt"); if (y) d.youtube = y.value;
 }
 async function addPhotos(input) {

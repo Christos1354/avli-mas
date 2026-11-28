@@ -233,6 +233,9 @@ var AvliCore = (function () {
       }
       return out;
     }
+    if (path === "cats") {
+      return { cats: (await all(db, "SELECT DISTINCT category FROM posts WHERE section='market' AND country=? AND category != '' ORDER BY category", [cc(query.country)])).map(function (r) { return r.category; }) };
+    }
     if (path === "areas") {
       return { areas: (await all(db, "SELECT DISTINCT area FROM posts WHERE country=? AND area != '' ORDER BY area", [cc(query.country)])).map(function (r) { return r.area; }) };
     }
@@ -286,7 +289,7 @@ var AvliCore = (function () {
       var kind = str(body.kind, 30);
       var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
       if (okKinds.indexOf(kind) < 0) kind = section === "market" ? "Πουλάω" : "Σκέψη";
-      var cat = section === "market" ? (CATS.indexOf(body.category) >= 0 ? body.category : "Άλλα") : "";
+      var cat = section === "market" ? (str(body.category, 40) || "Άλλα") : "";
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
       if (yt === null) throw E(400, "Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
