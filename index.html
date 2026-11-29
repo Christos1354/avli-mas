@@ -685,7 +685,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "29-11-2026 09:58";
+var VERSION = "29-11-2026 10:30";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -2003,16 +2003,21 @@ var RELAX_PAGES = {
   },
   // ---------- Παζλ ----------
   puzzle: function () {
-    var img = S.pzImg || "flowers", n = S.pzN || 3;
+    var img = S.pzImg || "flowers", n = PZ_SIZES[S.pzN] ? S.pzN : 4;
+    var srcs = [["flowers", "🌸 Λιβάδι"], ["sea", "🌅 Θάλασσα"], ["mountains", "🏔️ Βουνά"], ["forest", "🌲 Δάσος"], ["photo", "📷 Δική μου φωτογραφία"], ["mine", "🎨 Η ζωγραφιά μου"]];
     $app.innerHTML = rxHead("🧩", "Ήρεμο παζλ") +
-      '<div class="chips">' + [["flowers", "🌸 Λιβάδι"], ["sea", "🌅 Θάλασσα"], ["mountains", "🏔️ Βουνά"], ["forest", "🌲 Δάσος"]].map(function (o) { return '<button class="chip ' + (img === o[0] ? "on" : "") + '" onclick="S.pzImg=\'' + o[0] + '\';S.pz=null;RELAX_PAGES.puzzle()">' + o[1] + '</button>'; }).join("") + '</div>' +
-      '<div class="chips">' + [[3, "Εύκολο (9 κομμάτια)"], [4, "Πιο δύσκολο (16)"]].map(function (o) { return '<button class="chip ' + (n === o[0] ? "on" : "") + '" onclick="S.pzN=' + o[0] + ';S.pz=null;RELAX_PAGES.puzzle()">' + o[1] + '</button>'; }).join("") + '</div>' +
-      '<p class="hint">Πάτα ένα κομμάτι και μετά εκεί όπου θέλεις να πάει. Τα δύο αλλάζουν θέση.</p><div class="card" style="padding:8px"><div id="pzb" class="pzb" style="grid-template-columns:repeat(' + n + ',1fr)"></div></div>' +
-      '<div id="pzmsg"></div><div class="row"><button class="btn small ghost" onclick="S.pz=null;RELAX_PAGES.puzzle()">🔀 Ανακάτεμα</button></div>' + footer();
-    var c = document.createElement("canvas"); c.width = 600; c.height = 600; var x = c.getContext("2d"); drawScene(x, 600, 600, img, 2000);
-    var url = c.toDataURL("image/jpeg", 0.85);
-    if (!S.pz || S.pz.length !== n * n) { var a = []; for (var i = 0; i < n * n; i++) a.push(i); do { for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), tt = a[j]; a[j] = a[k]; a[k] = tt; } } while (a.every(function (v, i2) { return v === i2; })); S.pz = a; S.pzSel = null; }
-    drawPuzzle(url, n);
+      '<p class="hint"><b>Εικόνα:</b></p><div class="chips">' + srcs.map(function (o) { return '<button class="chip ' + (img === o[0] ? "on" : "") + '" onclick="pzSource(\'' + o[0] + '\')">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<input type="file" id="pzf" accept="image/*" style="display:none" onchange="pzPhoto(this)">' +
+      (img === "photo" ? '<div class="row"><button class="btn small sky" onclick="document.getElementById(\'pzf\').click()">📷 Διάλεξε άλλη φωτογραφία</button></div>' : "") +
+      (img === "mine" ? '<p class="hint">Η ζωγραφιά που χρωμάτισες στα <a href="#" onclick="openRelax(\'colors\');return false">🎨 Χρώματα</a>. Μπορείς επίσης να ζωγραφίσεις σε χαρτί, να τη φωτογραφίσεις και να πατήσεις «📷 Δική μου φωτογραφία».</p>' : "") +
+      '<p class="hint"><b>Κομμάτια:</b></p><div class="chips">' + Object.keys(PZ_SIZES).map(function (k) { k = +k; return '<button class="chip ' + (n === k ? "on" : "") + '" style="min-width:3.2em;font-weight:700" onclick="S.pzN=' + k + ';S.pz=null;RELAX_PAGES.puzzle()">' + k + '</button>'; }).join("") + '</div>' +
+      '<p class="hint">Πάτα ένα κομμάτι και μετά εκεί όπου θέλεις να πάει. Τα δύο αλλάζουν θέση.</p><div class="card" style="padding:8px"><div id="pzb" class="pzb"><p class="hint" style="text-align:center">…</p></div></div>' +
+      '<div id="pzmsg"></div><div class="row"><button class="btn small ghost" onclick="S.pz=null;RELAX_PAGES.puzzle()">🔀 Ανακάτεμα</button><button class="btn small ghost" onclick="pzPeek()">👁️ Δες την εικόνα</button></div>' + footer();
+    pzMakeImage(img, n, function (url, rows, cols) {
+      S.pzRC = [rows, cols];
+      if (!S.pz || S.pz.length !== n) { var a = []; for (var i = 0; i < n; i++) a.push(i); do { for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), tt = a[j]; a[j] = a[k]; a[k] = tt; } } while (a.every(function (v, i2) { return v === i2; })); S.pz = a; S.pzSel = null; }
+      drawPuzzle(url);
+    });
   }
 };
 // ---------- βοηθητικά των σελίδων ----------
@@ -2071,18 +2076,80 @@ function drawMoon(x, cx, cy, r, m) {
   x.fillStyle = k < 0 ? "#FFF6D5" : "#2B2F4A"; x.beginPath(); x.ellipse(cx, cy, Math.max(0.01, r * Math.abs(k)), r, 0, 0, 7); x.fill();
   x.fillStyle = "rgba(200,190,160,.25)"; [[-0.3, -0.2, 0.18], [0.25, 0.3, 0.13], [0.1, -0.45, 0.1]].forEach(function (c) { x.beginPath(); x.arc(cx + c[0] * r, cy + c[1] * r, c[2] * r, 0, 7); x.fill(); });
 }
-function drawPuzzle(url, n) {
+// Μεγέθη παζλ: κομμάτια -> [γραμμές, στήλες]
+var PZ_SIZES = { 4: [2, 2], 6: [2, 3], 8: [2, 4], 9: [3, 3], 12: [3, 4], 16: [4, 4], 20: [4, 5], 25: [5, 5], 36: [6, 6] };
+function pzSavedColoring() {
+  var list = [S.colDesign, "mandala", "flower", "butterfly", "fish", "seaside"];
+  for (var i = 0; i < list.length; i++) { if (list[i]) { var v = load("avli_col_" + list[i]); if (v) return v; } }
+  return null;
+}
+function pzSource(k) {
+  if (k === "photo" && !load("avli_pz_photo")) { document.getElementById("pzf").click(); return; }
+  if (k === "mine" && !pzSavedColoring()) { toast("Χρωμάτισε πρώτα ένα σχέδιο στα 🎨 Χρώματα και μετά έλα ξανά εδώ"); openRelax("colors"); return; }
+  S.pzImg = k; S.pz = null; RELAX_PAGES.puzzle();
+}
+function pzPhoto(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var m = 1000, sc = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      var url = c.toDataURL("image/jpeg", 0.85); S.pzPhotoMem = url; store("avli_pz_photo", url);
+      S.pzImg = "photo"; S.pz = null; RELAX_PAGES.puzzle();
+    };
+    im.onerror = function () { toast("Δεν μπόρεσα να ανοίξω αυτή τη φωτογραφία. Δοκίμασε άλλη."); };
+    im.src = rd.result;
+  };
+  rd.readAsDataURL(f); inp.value = "";
+}
+function pzMakeImage(kind, n, cb) {
+  var rc = PZ_SIZES[n], rows = rc[0], cols = rc[1], T0 = 200;
+  function cover(im, bg) {
+    if (rows !== cols && im.height > im.width) { var t = rows; rows = cols; cols = t; } // όρθια φωτογραφία -> όρθιο παζλ
+    var c = document.createElement("canvas"); c.width = cols * T0; c.height = rows * T0; var x = c.getContext("2d");
+    if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); }
+    var s = Math.max(c.width / im.width, c.height / im.height), w = im.width * s, h = im.height * s;
+    x.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    cb(c.toDataURL("image/jpeg", 0.88), rows, cols);
+  }
+  if (kind === "photo" || kind === "mine") {
+    var src = kind === "photo" ? (S.pzPhotoMem || load("avli_pz_photo")) : pzSavedColoring();
+    if (!src) { S.pzImg = "flowers"; return pzMakeImage("flowers", n, cb); }
+    var im = new Image();
+    im.onload = function () { cover(im, "#FFFFFF"); };
+    im.onerror = function () { S.pzImg = "flowers"; pzMakeImage("flowers", n, cb); };
+    if (kind === "mine") { var m = src.match(/<svg[\s\S]*<\/svg>/); src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(m ? m[0] : src); }
+    im.src = src; return;
+  }
+  var c = document.createElement("canvas"); c.width = cols * T0; c.height = rows * T0; drawScene(c.getContext("2d"), c.width, c.height, kind, 2000);
+  cb(c.toDataURL("image/jpeg", 0.85), rows, cols);
+}
+function drawPuzzle(url) {
   var b = document.getElementById("pzb"); if (!b) return;
+  var rows = S.pzRC[0], cols = S.pzRC[1];
+  b.style.gridTemplateColumns = "repeat(" + cols + ",1fr)";
+  if (rows > cols) { b.style.maxWidth = Math.round(100 * cols / rows) + "%"; b.style.margin = "0 auto"; } else { b.style.maxWidth = ""; }
   b.innerHTML = S.pz.map(function (v, i) {
-    var r = Math.floor(v / n), c = v % n;
-    return '<button class="pzt' + (S.pzSel === i ? " sel" : "") + '" style="background-image:url(' + url + ');background-size:' + n * 100 + '% ' + n * 100 + '%;background-position:' + (c * 100 / (n - 1)) + '% ' + (r * 100 / (n - 1)) + '%" onclick="pzTap(' + i + ')"></button>';
+    var r = Math.floor(v / cols), c = v % cols;
+    return '<button class="pzt' + (S.pzSel === i ? " sel" : "") + '" style="background-image:url(' + url + ');background-size:' + cols * 100 + '% ' + rows * 100 + '%;background-position:' + (c * 100 / (cols - 1)) + '% ' + (r * 100 / (rows - 1)) + '%" onclick="pzTap(' + i + ')"></button>';
   }).join("");
   S.pzUrl = url;
   if (S.pz.every(function (v, i) { return v === i; })) { b.classList.add("done"); document.getElementById("pzmsg").innerHTML = '<div class="card" style="text-align:center;background:#F1FAE8"><div style="font-size:2.4em">🌸</div><b>Μπράβο! Το ολοκλήρωσες.</b><br><span class="hint">Πάρε μια ανάσα και χάρου την εικόνα.</span></div>'; chime(); }
+  else { b.classList.remove("done"); document.getElementById("pzmsg").innerHTML = ""; }
 }
 function pzTap(i) {
   if (S.pzSel == null) { S.pzSel = i; } else { var a = S.pz, t = a[i]; a[i] = a[S.pzSel]; a[S.pzSel] = t; S.pzSel = null; }
-  drawPuzzle(S.pzUrl, S.pzN || 3);
+  drawPuzzle(S.pzUrl);
+}
+function pzPeek() {
+  if (!S.pzUrl) return;
+  var d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
+  d.innerHTML = '<img src="' + S.pzUrl + '" style="max-width:100%;max-height:90vh;border-radius:12px">';
+  d.onclick = function () { d.remove(); }; document.body.appendChild(d);
+  setTimeout(function () { if (d.isConnected) d.remove(); }, 4000);
 }
 function saveColoring() {
   var svg = document.querySelector("#cboard svg"); if (!svg) return;
