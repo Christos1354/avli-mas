@@ -109,7 +109,67 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .htabs{flex:1;display:flex;gap:10px;min-width:0;align-items:stretch}
 .htab{flex:1;border:0;background:none;color:#fff;font-weight:800;font-size:1.35em;text-align:left;line-height:1.15;cursor:pointer;padding:8px 10px;border-radius:16px;font-family:inherit}
 .htab.on{background:rgba(255,255,255,.25);box-shadow:inset 0 -4px 0 rgba(255,255,255,.9)}
-@media (max-width:520px){.htabs{gap:6px}.htab{flex:1 1 0;font-size:.98em;padding:6px 4px;text-align:center}header{gap:6px!important;padding-left:8px!important;padding-right:8px!important}.hbtn{width:44px!important;height:44px!important;font-size:1.15em!important}}
+@media (max-width:520px){.htabs{gap:6px}.htab{flex:1 1 0;font-size:.98em;padding:6px 4px;text-align:center}header{gap:6px!important;padding-left:8px!important;padding-right:8px!important}.sway{transform-origin:60px 134px;animation:sway 4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
+.pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:520px){.pgrid{grid-template-columns:repeat(3,1fr)}}
+.ptile{border:2px solid var(--line);background:#FFFDF6;border-radius:16px;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:.8em}
+.ptile svg{width:100%;max-width:90px;height:auto}
+.ptile.on{border-color:var(--olive);background:#F1FAE8;box-shadow:0 0 0 3px #CFE6BB}
+.cdot{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #D9D2C5;cursor:pointer;padding:0}
+.cdot.on{box-shadow:0 0 0 4px var(--ink)}
+.bigplant{flex:none;position:relative}
+.dots{display:flex;gap:4px;margin:8px 0;flex-wrap:wrap}
+.dots span{width:14px;height:14px;border-radius:50%;background:#E5E0D6}
+.dots span.on{background:var(--olive)}
+.wish{font-style:italic;color:var(--plum);margin-top:6px}
+.garden{position:relative;border-radius:24px;overflow:hidden;padding:64px 6px 56px;margin-bottom:16px;min-height:320px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.garden .orb{position:absolute;top:10px;right:16px;font-size:2.6em}
+.cloud{position:absolute;font-size:2.4em;opacity:.9;animation:drift 70s linear infinite;left:-70px}
+.cloud.c1{top:12px}.cloud.c2{top:44px;animation-delay:-35s;font-size:1.7em}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(1000px)}}
+.gstars{position:absolute;inset:0;opacity:.9;background-image:radial-gradient(2px 2px at 12% 18%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 8%,#fff,transparent),radial-gradient(2px 2px at 48% 22%,#fff,transparent),radial-gradient(1.5px 1.5px at 66% 12%,#fff,transparent),radial-gradient(2px 2px at 82% 26%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 6%,#fff,transparent),radial-gradient(1.5px 1.5px at 6% 34%,#fff,transparent),radial-gradient(1.5px 1.5px at 58% 38%,#fff,transparent)}
+.gplants{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;z-index:2}
+.gtile{position:relative;width:116px;text-align:center;padding-top:30px}
+.gname{font-weight:700;font-size:.78em;background:rgba(255,255,255,.88);border-radius:10px;padding:2px 8px;display:inline-block;margin-top:-4px;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gwater{border:0;background:#3E8FC4;color:#fff;border-radius:999px;padding:8px 14px;font-weight:800;margin-top:6px;font-size:.85em;cursor:pointer;min-height:40px;font-family:inherit}
+.gdone{margin-top:6px;font-size:.85em;color:#2E7D32;font-weight:800;background:rgba(255,255,255,.85);border-radius:999px;display:inline-block;padding:6px 12px}
+.gwish{position:absolute;top:2px;left:50%;transform:translateX(-50%);background:#fff;border-radius:12px;padding:3px 8px;font-size:.62em;font-style:italic;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.bfly{position:absolute;top:24px;right:4px;font-size:1.5em;animation:fly 3s ease-in-out infinite alternate;z-index:3}
+@keyframes fly{from{transform:translate(0,0) rotate(-10deg)}to{transform:translate(-34px,-14px) rotate(12deg)}}
+.grass{position:absolute;left:-10%;right:-10%;bottom:0;height:90px;background:linear-gradient(#8BC34A,#5E9634);z-index:1;border-radius:50% 50% 0 0/40px 40px 0 0}
+.drops{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:1.5em;pointer-events:none;z-index:5;white-space:nowrap}
+.drops span{display:inline-block;animation:drop 1s ease-in forwards;opacity:0}
+.drops span:nth-child(2){animation-delay:.15s}.drops span:nth-child(3){animation-delay:.3s}
+@keyframes drop{0%{transform:translateY(-10px);opacity:1}100%{transform:translateY(90px);opacity:0}}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.door{position:relative;border:0;border-radius:22px;padding:18px 10px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#3B2F2A;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1);text-align:center;font-family:inherit;font-size:1em}
+.door .dic{font-size:2.6em;line-height:1.1}.door b{font-size:1.05em}.door .dsub{font-size:.75em;opacity:.85}
+.door:active{transform:scale(.97)}
+.breathwrap{position:relative;height:300px;display:flex;align-items:center;justify-content:center}
+.breathc{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFFFFF,#B8C6FF 40%,#C9A7F5 75%,#F7B2D9);box-shadow:0 0 60px rgba(160,140,255,.6);transition:transform 4s ease-in-out}
+.breatht{position:absolute;font-size:1.4em;font-weight:800;color:#4A3F8F;text-shadow:0 1px 0 #fff}
+.scene{position:relative;height:260px;border-radius:22px;overflow:hidden;margin:10px 0 16px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.scene.tall{height:440px}
+.scene canvas{width:100%;height:100%;display:block}
+.sndbtn{position:absolute;right:12px;bottom:12px;border:0;border-radius:50%;width:58px;height:58px;font-size:1.5em;background:rgba(255,255,255,.88);cursor:pointer}
+.quote{text-align:center;background:linear-gradient(160deg,#FFF8E7,#FDEFF5)}
+.qt{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:1.2em;margin:8px 0}
+.qa{color:var(--soft);font-weight:700}
+.snd{display:flex;flex-direction:column;gap:6px}
+.snd.on{background:#EAF7F0;border-color:#9ED9B5}
+.sndt{border:0;background:none;font:inherit;font-weight:800;font-size:1.1em;display:flex;justify-content:space-between;cursor:pointer;padding:4px 0;color:inherit}
+input[type=range]{width:100%;height:36px;accent-color:var(--olive)}
+.kcard{border-radius:16px;padding:14px;margin:10px 0}
+.kt{font-size:1.15em;font-family:Georgia,"Times New Roman",serif}
+.cboard svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.cboard .r{cursor:pointer}
+.palette{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;justify-content:center}
+.pzb{display:grid;gap:3px}
+.pzt{aspect-ratio:1;border:0;padding:0;cursor:pointer;border-radius:4px;background-repeat:no-repeat}
+.pzt.sel{outline:4px solid var(--sun);transform:scale(.93)}
+.pzb.done{gap:0}.pzb.done .pzt{border-radius:0}
+.hbtn{width:44px!important;height:44px!important;font-size:1.15em!important}}
 .hbtn{border:0;background:rgba(255,255,255,.95);border-radius:50%;width:52px;height:52px;font-size:1.4em;cursor:pointer;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .trbtn{border:0;background:none;color:var(--sky);font-weight:700;cursor:pointer;padding:6px 0;font-size:.85em}
 .invite{text-align:center;background:linear-gradient(160deg,#FFF6E0,#FFE6DA);border:2px solid #F7D9B5}
@@ -142,6 +202,9 @@ var AvliCore = (function () {
     "CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, post_id TEXT, member_id TEXT, reason TEXT, created INTEGER, UNIQUE(post_id, member_id))",
     "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)",
     "CREATE TABLE IF NOT EXISTS tr(k TEXT PRIMARY KEY, v TEXT)",
+    "CREATE TABLE IF NOT EXISTS plants(member_id TEXT PRIMARY KEY, type TEXT, color TEXT, stage INTEGER DEFAULT 0, planted INTEGER, last_water INTEGER DEFAULT 0, last_day TEXT DEFAULT '', water_count INTEGER DEFAULT 0, wish TEXT DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS waterings(member_id TEXT, by_id TEXT, day TEXT, created INTEGER, PRIMARY KEY(member_id, by_id, day))",
+    "CREATE TABLE IF NOT EXISTS kind(id TEXT PRIMARY KEY, from_id TEXT, to_id TEXT, body TEXT, created INTEGER, seen INTEGER DEFAULT 0, reported INTEGER DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS i_posts ON posts(section, created)",
     "CREATE INDEX IF NOT EXISTS i_posts_c ON posts(country, section, created)",
     "CREATE INDEX IF NOT EXISTS i_photos ON photos(post_id)",
@@ -170,6 +233,7 @@ var AvliCore = (function () {
     for (var i = 0; i < s.length; i++) { h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619); h2 = Math.imul(h2 ^ s.charCodeAt(i), 2246822519); }
     return "x" + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
   }
+  function dayKey(t) { return new Date(t + 2 * 3600000).toISOString().slice(0, 10); }
   function cc(v, dflt) { v = String(v || "").toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (dflt || "CY"); }
   function str(v, max) { v = (v == null ? "" : String(v)).replace(/\u0000/g, "").trim(); return v.length > max ? v.slice(0, max) : v; }
   function ytId(u) {
@@ -203,7 +267,9 @@ var AvliCore = (function () {
       q(db, "DELETE FROM posts WHERE expires < ?", [now]),
       q(db, "DELETE FROM messages WHERE created < ?", [now - LIFE]),
       q(db, "DELETE FROM requests WHERE status != 'pending' AND created < ?", [now - LIFE]),
-      q(db, "DELETE FROM meta WHERE k LIKE 'ipj:%' AND k NOT LIKE ?", ["%" + new Date(now).toISOString().slice(0, 10)])
+      q(db, "DELETE FROM meta WHERE k LIKE 'ipj:%' AND k NOT LIKE ?", ["%" + new Date(now).toISOString().slice(0, 10)]),
+      q(db, "DELETE FROM waterings WHERE created < ?", [now - 7 * DAY]),
+      q(db, "DELETE FROM kind WHERE created < ?", [now - LIFE])
     ]);
   }
   var ADMIN = "";
@@ -355,12 +421,70 @@ var AvliCore = (function () {
       var unread = await first(db, "SELECT COUNT(*) n FROM messages WHERE to_id=? AND seen=0", [me.id]);
       var expiring = await all(db, "SELECT id, title, body, section, expires FROM posts WHERE member_id=? AND expires < ? ORDER BY expires", [me.id, now + 3 * DAY]);
       var out = pubMe(me); out.unread = unread.n; out.expiring = expiring;
+      var ku = await first(db, "SELECT COUNT(*) n FROM kind WHERE to_id=? AND seen=0 AND reported=0", [me.id]); out.kind_unread = ku.n;
+      var mp2 = await first(db, "SELECT last_day FROM plants WHERE member_id=?", [me.id]);
+      out.plant = mp2 ? (mp2.last_day === dayKey(now) ? "ok" : "thirsty") : "none";
       if (me.is_admin) {
         var pr2 = await first(db, "SELECT COUNT(*) n FROM requests WHERE status='pending'");
         var rp = await first(db, "SELECT COUNT(DISTINCT post_id) n FROM reports");
-        out.admin_todo = pr2.n + rp.n;
+        var rk = await first(db, "SELECT COUNT(*) n FROM kind WHERE reported=1");
+        out.admin_todo = pr2.n + rp.n + rk.n;
       }
       return out;
+    }
+    // ----- ο κήπος της παρέας -----
+    if (path === "garden") {
+      var today = dayKey(now), yest = dayKey(now - DAY);
+      var plants = await all(db, "SELECT p.member_id, p.type, p.color, p.stage, p.planted, p.last_day, p.water_count, p.wish, m.name, m.country FROM plants p JOIN members m ON m.id=p.member_id WHERE m.banned=0 ORDER BY p.last_water DESC LIMIT 300");
+      var wt = await all(db, "SELECT w.member_id, w.by_id, m.name FROM waterings w JOIN members m ON m.id=w.by_id WHERE w.day=?", [today]);
+      plants.forEach(function (pl) {
+        var ws = wt.filter(function (w) { return w.member_id === pl.member_id; });
+        pl.today = ws.length; pl.by_me = ws.some(function (w) { return w.by_id === me.id; });
+        pl.thirsty = pl.last_day !== today && pl.last_day !== yest;
+        pl.mine = pl.member_id === me.id;
+        if (pl.mine) pl.who = ws.filter(function (w) { return w.by_id !== me.id; }).map(function (w) { return w.name; });
+      });
+      return { plants: plants, today: today };
+    }
+    if (path === "plant" && method === "POST") {
+      var TYPES = ["sunflower", "rose", "tulip", "daisy", "lavender", "poppy", "jasmine", "olive"];
+      var ty = TYPES.indexOf(body.type) >= 0 ? body.type : "sunflower";
+      var col = /^#[0-9a-fA-F]{6}$/.test(body.color || "") ? body.color : "";
+      var ex2 = await first(db, "SELECT * FROM plants WHERE member_id=?", [me.id]);
+      if (!ex2) await run(db, "INSERT INTO plants(member_id,type,color,stage,planted,wish) VALUES(?,?,?,0,?,?)", [me.id, ty, col, now, str(body.wish, 80)]);
+      else if (body.replant) await run(db, "UPDATE plants SET type=?, color=?, stage=0, planted=?, last_day='', last_water=0, water_count=0, wish=? WHERE member_id=?", [ty, col, now, str(body.wish, 80), me.id]);
+      else await run(db, "UPDATE plants SET color=?, wish=? WHERE member_id=?", [col || ex2.color, str(body.wish, 80), me.id]);
+      return { ok: true };
+    }
+    if (path === "water" && method === "POST") {
+      var owner = str(body.id, 20) || me.id, tday = dayKey(now);
+      var pl2 = await first(db, "SELECT * FROM plants WHERE member_id=?", [owner]);
+      if (!pl2) throw E(404, "Το φυτό δεν βρέθηκε.");
+      var done = await first(db, "SELECT 1 x FROM waterings WHERE member_id=? AND by_id=? AND day=?", [owner, me.id, tday]);
+      if (done) return { ok: true, already: true };
+      await run(db, "INSERT INTO waterings(member_id,by_id,day,created) VALUES(?,?,?,?)", [owner, me.id, tday, now]);
+      var grow = pl2.last_day !== tday;
+      await run(db, "UPDATE plants SET stage=?, last_day=?, last_water=?, water_count=water_count+1 WHERE member_id=?", [grow ? Math.min(12, pl2.stage + 1) : pl2.stage, tday, now, owner]);
+      return { ok: true, grew: grow && pl2.stage < 12 };
+    }
+    // ----- ένας καλός λόγος -----
+    if (path === "kind" && method === "POST") {
+      var kb = str(body.body, 300); if (kb.length < 2) throw E(400, "Γράψε έναν καλό λόγο.");
+      var kc = await first(db, "SELECT COUNT(*) n FROM kind WHERE from_id=? AND created > ?", [me.id, now - DAY]);
+      if (kc.n >= 5) throw E(429, "Σήμερα έστειλες ήδη 5 καλούς λόγους. Αύριο πάλι! 🌸");
+      var to2 = await first(db, "SELECT id FROM members WHERE id != ? AND banned=0 ORDER BY RANDOM() LIMIT 1", [me.id]);
+      if (!to2) throw E(400, "Δεν υπάρχουν ακόμη άλλα μέλη. Κάλεσε έναν φίλο! 🌻");
+      await run(db, "INSERT INTO kind(id,from_id,to_id,body,created) VALUES(?,?,?,?,?)", [rnd(12), me.id, to2.id, kb, now]);
+      return { ok: true };
+    }
+    if (path === "kind-inbox") {
+      var kl = await all(db, "SELECT id, body, created, seen FROM kind WHERE to_id=? AND reported=0 ORDER BY created DESC LIMIT 50", [me.id]);
+      await run(db, "UPDATE kind SET seen=1 WHERE to_id=?", [me.id]);
+      var ks = await first(db, "SELECT COUNT(*) n FROM kind WHERE from_id=?", [me.id]);
+      return { words: kl, sent: ks.n };
+    }
+    if (path === "kind-report" && method === "POST") {
+      await run(db, "UPDATE kind SET reported=1 WHERE id=? AND to_id=?", [str(body.id, 20), me.id]); return { ok: true };
     }
     if (path === "cats") {
       return { cats: (await all(db, "SELECT DISTINCT category FROM posts WHERE section='market' AND country=? AND category != '' ORDER BY category", [cc(query.country)])).map(function (r) { return r.category; }) };
@@ -515,6 +639,7 @@ var AvliCore = (function () {
           requests: await all(db, "SELECT id, name, contact, message, created FROM requests WHERE status='pending' ORDER BY created"),
           reports: await all(db, "SELECT p.id, p.title, p.body, p.hidden, m.name author, COUNT(r.id) n, GROUP_CONCAT(r.reason, ' | ') reasons FROM reports r JOIN posts p ON p.id=r.post_id JOIN members m ON m.id=p.member_id GROUP BY p.id ORDER BY n DESC"),
           open: !(await first(db, "SELECT v FROM meta WHERE k='open' AND v='0'")),
+          kind: await all(db, "SELECT k.id, k.body, k.created, k.from_id, m.name from_name FROM kind k JOIN members m ON m.id=k.from_id WHERE k.reported=1 ORDER BY k.created DESC"),
           members: await all(db, "SELECT a.id, a.name, a.area, a.country, a.is_admin, a.banned, a.invites_left, a.created, b.name invited_by_name, (SELECT COUNT(*) FROM posts WHERE member_id=a.id) posts FROM members a LEFT JOIN members b ON b.id=a.invited_by ORDER BY a.created")
         };
       }
@@ -527,6 +652,8 @@ var AvliCore = (function () {
         return { code: ac };
       }
       if (path === "admin/open") { await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('open',?)", [body.on ? "1" : "0"]); return { ok: true }; }
+      if (path === "admin/kind-del") { await run(db, "DELETE FROM kind WHERE id=?", [target]); return { ok: true }; }
+      if (path === "admin/kind-ok") { await run(db, "UPDATE kind SET reported=0 WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/reject") { await run(db, "UPDATE requests SET status='rejected' WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/keep") { await db.batch([q(db, "DELETE FROM reports WHERE post_id=?", [target]), q(db, "UPDATE posts SET hidden=0 WHERE id=?", [target])]); return { ok: true }; }
       if (target === me.id) throw E(400, "Δεν γίνεται για τον εαυτό σου.");
@@ -544,7 +671,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "29-11-2026 07:41";
+var VERSION = "29-11-2026 08:05";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -836,6 +963,9 @@ function render() {
   setHeader(v);
   window.scrollTo(0, 0);
   if (v === "avli" || v === "market") return renderFeed(v);
+  if (v !== "relax") rxClear();
+  if (v === "relax") return renderRelax();
+  if (v === "garden") return renderGarden();
   if (v === "new") return renderNew();
   if (v === "msgs") return renderConversations();
   if (v === "thread") return renderThread(S.threadWith, S.threadPost);
@@ -843,20 +973,22 @@ function render() {
   if (v === "member") return renderMemberPage(S.memberId);
   if (v === "admin") return renderAdmin();
 }
-function go(v) { S.info = false; S.view = v; render(); }
+function go(v) { S.info = false; if (v === "relax" && S.view === "relax") S.relaxSub = null; S.view = v; render(); }
 function goHome() { closeModal(); S.info = false; S.draft = null; S.filters = { avli: "", market: "", cat: "", search: "", area: "" }; S.view = "avli"; render(); }
 function setHeader(v) {
-  document.getElementById("tabAvli").classList.toggle("on", v !== "market");
+  document.getElementById("tabAvli").classList.toggle("on", v === "avli");
   document.getElementById("tabMarket").classList.toggle("on", v === "market");
 }
 function goMarket() { closeModal(); S.info = false; S.draft = null; S.view = "market"; if (!S.me) { toast("Γράψε πρώτα το όνομά σου για να μπεις 🌻"); } render(); }
 function openInfo() { closeModal(); S.info = true; render(); }
 function closeInfo() { S.info = false; render(); }
 function drawNav() {
-  var me = S.me || {}, items = [["avli", "🏡", "Αυλή"], ["market", "🧺", "Παζάρι παρέας"], ["new", "+", "Νέο"], ["msgs", "✉️", "Μηνύματα"], ["me", "🙂", "Εγώ"]];
+  var me = S.me || {}, items = [["relax", "🌈", "Ξεκούραση"], ["garden", "🌱", "Κήπος"], ["new", "+", "Νέο"], ["msgs", "✉️", "Μηνύματα"], ["me", "🙂", "Εγώ"]];
   if (me.is_admin) items.push(["admin", "🛡️", "Φύλαξη"]);
   $nav.innerHTML = items.map(function (it) {
     var dot = "";
+    if (it[0] === "relax" && me.kind_unread) dot = '<span class="dot">' + me.kind_unread + '</span>';
+    if (it[0] === "garden" && me.plant && me.plant !== "ok") dot = '<span class="dot" style="background:#3E8FC4">💧</span>';
     if (it[0] === "msgs" && me.unread) dot = '<span class="dot">' + me.unread + '</span>';
     if (it[0] === "admin" && me.admin_todo) dot = '<span class="dot">' + me.admin_todo + '</span>';
     if (it[0] === "me" && me.expiring && me.expiring.length) dot = '<span class="dot">!</span>';
@@ -873,6 +1005,8 @@ function renderInfo() {
   h += sec("🎟️", "Πώς μπαίνω", '<ul style="padding-left:22px"><li><b>Με πρόσκληση:</b> γράφεις τον κωδικό που σου έστειλε ένα μέλος και το όνομά σου.</li><li><b>Χωρίς πρόσκληση:</b> πατάς «Ζήτα πρόσκληση». Μόλις εγκριθεί, μπαίνεις από την ίδια συσκευή.</li><li><b>Από νέο κινητό:</b> γράφεις το προσωπικό σου κλειδί.</li></ul>');
   h += sec("➕", "Πώς κάνω ανάρτηση", '<ol style="padding-left:22px"><li>Πατάς το μεγάλο <b>+</b> κάτω στη μέση.</li><li>Διαλέγεις «Ανάρτηση στην Αυλή» ή «Αγγελία στο παζάρι της παρέας».</li><li>Διαλέγεις είδος (π.χ. Ποίημα), γράφεις και προσθέτεις έως 4 φωτογραφίες.</li><li>Πατάς «Δημοσίευση».</li></ol><p class="hint">🎬 Για βίντεο: το ανεβάζεις πρώτα στο YouTube και επικολλάς εδώ τον σύνδεσμο.</p>');
   h += sec("❤️", "Καρδιά, κερί και σχόλια", '<p><b>❤️</b> σημαίνει «μου αρέσει». <b>🕯️</b> σημαίνει «σε σκέφτομαι», για στιγμές συγκίνησης, προσευχής ή συμπαράστασης. Με το <b>💬</b> γράφεις ένα καλό λόγο.</p>');
+  h += sec("🌱", "Ο Κήπος της παρέας", '<p>Πάτα <b>🌱 Κήπος</b> κάτω. Διάλεξε ένα λουλούδι ή μια ελιά και φύτεψέ το. Κάθε μέρα που το ποτίζεις μεγαλώνει, και σε 12 ποτίσματα ανθίζει ολόκληρο.</p><p>Μπορείς να ποτίσεις και τα λουλούδια των φίλων σου· θα δουν ότι τους πότισες. Όταν δύο ή περισσότεροι ποτίσουν ένα λουλούδι την ίδια μέρα, έρχεται μια πεταλούδα 🦋. Αν ξεχάσεις, το λουλούδι διψάει λίγο, αλλά δεν μαραίνεται ποτέ.</p>');
+  h += sec("🌈", "Ξεκούραση", '<p>Πάτα <b>🌈 Ξεκούραση</b> κάτω: <b>Ανάσα</b> με οδηγό, <b>Γαλήνη</b> με τοπία, σκέψη της ημέρας και τρία ευχαριστώ, <b>Ήχοι της φύσης</b>, <b>Ένας καλός λόγος</b> που ταξιδεύει ανώνυμα σε έναν φίλο, <b>Χρώματα</b>, <b>Ο ουρανός απόψε</b> και <b>Ήρεμο παζλ</b>.</p>');
   h += sec("🌐", "Η Αυλή στη γλώσσα σου", '<p>Η Αυλή ανοίγει μόνη της στη γλώσσα του κινητού σου. Για να αλλάξεις γλώσσα, πάτησε το <b>🌐</b> πάνω δεξιά.</p><p>Κάτω από κάθε ανάρτηση υπάρχει το <b>«🌐 Μετάφραση»</b>: έτσι διαβάζεις στη γλώσσα σου ό,τι έγραψε ένας φίλος σε άλλη γλώσσα.</p>');
   h += sec("🌍", "Αυλές σε όλες τις χώρες", '<p>Κάθε χώρα έχει τη <b>δική της αυλή</b> και το δικό της παζάρι, για να βλέπεις αναρτήσεις και αγγελίες από τον τόπο σου. Τα μέλη είναι κοινά σε όλες.</p><p>Στην κορυφή της Αυλής πατάς <b>«🌍 αλλαγή»</b> και διαλέγεις χώρα. Ό,τι δημοσιεύσεις μπαίνει στην αυλή της χώρας που βλέπεις εκείνη τη στιγμή. Τη χώρα όπου ζεις την ορίζεις στο «🙂 Εγώ».</p>');
   h += sec("🧺", "Το παζάρι της παρέας στην αυλή μας", '<p>Τέσσερις επιλογές: <b>🏷️ Πουλάω, 🔍 Ψάχνω, 🎁 Χαρίζω, 🙋 Χρειάζομαι</b>. Υπάρχουν κατηγορίες (σπίτια, διαμερίσματα, οικόπεδα, χωράφια, έπιπλα, είδη σπιτιού κ.ά.) και αναζήτηση.</p><p>Με το «✉️ Μήνυμα» μιλάς ιδιωτικά με τον κάτοχο της αγγελίας. <b>Τα χρήματα δεν περνούν από την Αυλή.</b> Συμφωνείτε απευθείας μεταξύ σας.</p>');
@@ -1309,6 +1443,7 @@ async function renderAdmin() {
       return '<div class="cm"><b>' + esc(p.title || (p.body || "").slice(0, 60)) + '</b> — ' + esc(p.author) + '<div class="hint">' + p.n + ' αναφορές' + (p.hidden ? " · κρυμμένη" : "") + ': ' + esc(p.reasons || "") + '</div>' +
         '<div class="row" style="margin-top:8px"><button class="btn small" onclick="adminDelete(\'' + p.id + '\')">🗑️ Σβήσιμο</button><button class="btn small olive" onclick="adm(\'keep\',\'' + p.id + '\')">✔ Είναι εντάξει</button></div></div>';
     }).join("") : '<div class="hint">Καμία αναφορά. Όλα ήρεμα στην Αυλή 🌿</div>';
+    if (r.kind && r.kind.length) h += '</div><div class="card"><h2 style="margin-top:0">💌 Καλοί λόγοι που αναφέρθηκαν (' + r.kind.length + ')</h2>' + r.kind.map(function (k) { return '<div class="cm"><div class="body">' + esc(k.body) + '</div><div class="hint">Από: <b>' + esc(k.from_name) + '</b> · ' + ago(k.created) + '</div><div class="row" style="margin-top:8px"><button class="btn small" onclick="adm(\'kind-del\',\'' + k.id + '\')">🗑️ Σβήσιμο</button><button class="btn small olive" onclick="adm(\'kind-ok\',\'' + k.id + '\')">✔ Είναι εντάξει</button></div></div>'; }).join('');
     h += '</div><div class="card"><h2 style="margin-top:0">👥 Μέλη (' + r.members.length + ')</h2>';
     h += r.members.map(function (m) {
       return '<div class="cm"><b>' + esc(m.name) + '</b> ' + flag(m.country) + (m.is_admin ? " 👑" : "") + (m.banned ? ' <span class="badge" style="background:#D9534F">αποκλεισμένο</span>' : "") +
@@ -1326,6 +1461,658 @@ async function admKey(id) {
   if (!confirm("Νέο κλειδί για αυτό το μέλος; Το παλιό θα πάψει να ισχύει. (Για όποιον έχασε το κινητό του.)")) return;
   try { var r = await api("admin/newkey", { body: { id: id } }); modal('<h3 style="margin-top:0">🔑 Νέο κλειδί</h3><p>Δώσε το στο μέλος με ασφάλεια (από κοντά ή τηλεφωνικά).</p><div class="keybox">' + r.key + '</div><button class="btn big sun" onclick="copyText(\'' + r.key + '\')">📋 Αντιγραφή</button><button class="btn big ghost" onclick="closeModal()">Κλείσιμο</button>'); } catch (e) { toast(e.message); }
 }
+
+// ================= Ο ΚΗΠΟΣ ΤΗΣ ΠΑΡΕΑΣ =================
+var PLANTS = {
+  sunflower: { name: "Ηλιοτρόπιο", color: "#F7C01E" },
+  rose: { name: "Τριαντάφυλλο", color: "#E0405A", colors: ["#E0405A", "#F28CA8", "#FFF4E8", "#F6C744", "#B5179E"] },
+  tulip: { name: "Τουλίπα", color: "#F25C54", colors: ["#F25C54", "#FFB703", "#C77DFF", "#FF8FAB", "#FFF4E8"] },
+  daisy: { name: "Μαργαρίτα", color: "#FFFFFF" },
+  lavender: { name: "Λεβάντα", color: "#9D7BD8" },
+  poppy: { name: "Παπαρούνα", color: "#E63946" },
+  jasmine: { name: "Γιασεμί", color: "#FFFFFF" },
+  olive: { name: "Ελιά", color: "#6B8E23" }
+};
+var STAGE_NAMES = ["σπόρος", "φύτρο", "φύτρο", "μεγαλώνει", "μεγαλώνει", "μεγαλώνει", "μπουμπούκι", "μπουμπούκι", "ανθίζει", "ανθίζει", "ανθίζει", "ανθίζει", "σε πλήρη άνθιση"];
+function shade(hex, f) {
+  var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  r = Math.max(0, Math.min(255, Math.round(r * f))); g = Math.max(0, Math.min(255, Math.round(g * f))); b = Math.max(0, Math.min(255, Math.round(b * f)));
+  return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function plantSVG(type, color, stage, thirsty, px) {
+  stage = Math.max(0, Math.min(12, stage | 0)); px = px || 120;
+  var P = PLANTS[type] || PLANTS.sunflower, col = color || P.color;
+  var leaf = thirsty ? "#A9B46E" : "#5DA34A", leaf2 = thirsty ? "#97A15E" : "#3F8A33", stemc = thirsty ? "#8C9A55" : "#4C9A2A";
+  var o = '<svg viewBox="0 0 120 170" width="' + px + '" height="' + Math.round(px * 170 / 120) + '" xmlns="http://www.w3.org/2000/svg">';
+  var body = "";
+  var H = stage >= 1 ? 12 + stage * 8.5 : 0, top = 134 - H, fx = 60 + (stage >= 1 ? 2 : 0), fy = top;
+  if (stage === 0) {
+    body += '<ellipse cx="60" cy="131" rx="5" ry="3.2" fill="#8B5A2B"/><path d="M57 129 q3 -4 6 0" stroke="#6DBE4B" stroke-width="1.6" fill="none"/>';
+  } else if (type === "olive") {
+    var tw = 3 + stage * 0.7;
+    body += '<path d="M' + (60 - tw / 2) + ' 134 C ' + (54) + ' ' + (134 - H * 0.4) + ', ' + (66) + ' ' + (134 - H * 0.6) + ', 60 ' + (top + 10) + ' L ' + (60 + tw / 2) + ' ' + (top + 12) + ' C ' + (70) + ' ' + (134 - H * 0.55) + ', ' + (60) + ' ' + (134 - H * 0.35) + ', ' + (60 + tw / 2) + ' 134 Z" fill="#7A5230"/>';
+    var cs = Math.min(1, 0.25 + stage * 0.07);
+    [[0, 0, 30, 20, "#8FA876"], [-18, 8, 20, 14, "#7C9665"], [18, 8, 20, 14, "#7C9665"], [-8, -12, 18, 12, "#A3B98B"], [10, -12, 18, 12, "#93AB7C"]].forEach(function (e) {
+      body += '<ellipse cx="' + (60 + e[0] * cs) + '" cy="' + (top + 8 + e[1] * cs) + '" rx="' + e[2] * cs + '" ry="' + e[3] * cs + '" fill="' + (thirsty ? shade(e[4], 0.92) : e[4]) + '"/>';
+    });
+    if (stage >= 9) for (var oi = 0; oi < (stage - 8) * 3; oi++) {
+      var a = oi * 2.4, rr = 8 + (oi % 4) * 4;
+      body += '<ellipse cx="' + (60 + Math.cos(a) * rr * 1.4) + '" cy="' + (top + 10 + Math.sin(a) * rr * 0.6) + '" rx="2.2" ry="3" fill="#3B2440"/>';
+    }
+  } else {
+    var lav = type === "lavender";
+    var stems = lav ? [[0, 0], [-10, 0.85], [10, 0.85]] : [[0, 0]];
+    stems.forEach(function (st) {
+      var h2 = H * (st[1] || 1), tx = 60 + st[0] + (stage >= 1 ? 2 : 0) * (st[0] ? 0 : 1), ty = 134 - h2;
+      body += '<path d="M60 134 Q ' + (60 + st[0] * 0.3 + 6) + ' ' + (134 - h2 / 2) + ' ' + tx + ' ' + ty + '" stroke="' + stemc + '" stroke-width="' + (lav ? 2 : 3) + '" fill="none" stroke-linecap="round"/>';
+      if (lav && stage >= 6) {
+        var spike = Math.min(1, (stage - 5) / 6), n = 5 + Math.round(spike * 7);
+        for (var k = 0; k < n; k++) {
+          var yy = ty + k * 4.2, sx = tx + (k % 2 ? 2.2 : -2.2);
+          body += '<ellipse cx="' + sx + '" cy="' + yy + '" rx="2.6" ry="3.4" fill="' + (thirsty ? "#B7A6CF" : (k % 3 ? "#9D7BD8" : "#8A63CF")) + '"/>';
+        }
+      }
+    });
+    var nl = Math.min(stage <= 2 ? 2 : stage, 6);
+    for (var i = 0; i < nl; i++) {
+      var ly = stage <= 2 ? top + 4 : 134 - H * (0.18 + 0.12 * i), side = i % 2 ? 1 : -1, lx = 60 + 3 + side * 9;
+      body += '<ellipse cx="' + lx + '" cy="' + ly + '" rx="' + (stage <= 2 ? 6 : 10) + '" ry="' + (stage <= 2 ? 3 : 4.2) + '" fill="' + (i % 2 ? leaf : leaf2) + '" transform="rotate(' + (side * (thirsty ? 45 : 28)) + ' ' + lx + ' ' + ly + ')"/>';
+    }
+    if (!lav && stage >= 6 && stage <= 7) {
+      body += '<ellipse cx="' + fx + '" cy="' + (fy - 5) + '" rx="' + (stage === 6 ? 4 : 5.5) + '" ry="' + (stage === 6 ? 6.5 : 8.5) + '" fill="' + (type === "daisy" || type === "jasmine" ? "#F4F1E4" : col) + '" stroke="' + shade(col === "#FFFFFF" ? "#DDDDDD" : col, 0.8) + '" stroke-width="0.8"/>' +
+        '<path d="M' + (fx - 5) + ' ' + (fy + 1) + ' q5 -6 10 0" fill="' + leaf + '"/>';
+    }
+    if (!lav && stage >= 8) {
+      var s = 0.62 + (stage - 8) * 0.11, R, g = "";
+      if (type === "sunflower") {
+        for (R = 0; R < 16; R++) g += '<ellipse cx="' + fx + '" cy="' + (fy - 13 * s) + '" rx="' + 4.6 * s + '" ry="' + 10 * s + '" fill="#F7C01E" stroke="#E0A800" stroke-width=".6" transform="rotate(' + R * 22.5 + ' ' + fx + ' ' + fy + ')"/>';
+        g += '<circle cx="' + fx + '" cy="' + fy + '" r="' + 9.5 * s + '" fill="#6B3E1E"/>';
+        for (R = 0; R < 9; R++) g += '<circle cx="' + (fx + Math.cos(R * 2.4) * 5 * s) + '" cy="' + (fy + Math.sin(R * 2.4) * 5 * s) + '" r="' + 1.1 * s + '" fill="#3E2412"/>';
+      } else if (type === "daisy") {
+        for (R = 0; R < 18; R++) g += '<ellipse cx="' + fx + '" cy="' + (fy - 11 * s) + '" rx="' + 3 * s + '" ry="' + 10 * s + '" fill="#FFFFFF" stroke="#E6E1D3" stroke-width=".6" transform="rotate(' + R * 20 + ' ' + fx + ' ' + fy + ')"/>';
+        g += '<circle cx="' + fx + '" cy="' + fy + '" r="' + 6.5 * s + '" fill="#F6C028"/>';
+      } else if (type === "rose") {
+        var d = shade(col, 0.78);
+        g += '<circle cx="' + fx + '" cy="' + fy + '" r="' + 14 * s + '" fill="' + col + '" stroke="' + d + '" stroke-width="1"/>';
+        g += '<circle cx="' + (fx - 4 * s) + '" cy="' + (fy + 2 * s) + '" r="' + 9 * s + '" fill="' + shade(col, 0.95) + '" stroke="' + d + '" stroke-width=".8"/>';
+        g += '<circle cx="' + (fx + 4 * s) + '" cy="' + (fy + 1 * s) + '" r="' + 8 * s + '" fill="' + shade(col, 1.04) + '" stroke="' + d + '" stroke-width=".8"/>';
+        g += '<path d="M' + (fx - 4 * s) + ' ' + fy + ' q' + 4 * s + ' ' + (-7 * s) + ' ' + 8 * s + ' 0 q' + (-4 * s) + ' ' + 4 * s + ' ' + (-6 * s) + ' ' + (-1 * s) + '" stroke="' + d + '" stroke-width="1.2" fill="none"/>';
+      } else if (type === "tulip") {
+        var d2 = shade(col, 0.8);
+        g += '<path d="M' + (fx - 11 * s) + ' ' + fy + ' Q ' + (fx - 13 * s) + ' ' + (fy - 20 * s) + ' ' + (fx - 5 * s) + ' ' + (fy - 23 * s) + ' L ' + fx + ' ' + (fy - 14 * s) + ' L ' + (fx + 5 * s) + ' ' + (fy - 23 * s) + ' Q ' + (fx + 13 * s) + ' ' + (fy - 20 * s) + ' ' + (fx + 11 * s) + ' ' + fy + ' Q ' + fx + ' ' + (fy + 9 * s) + ' ' + (fx - 11 * s) + ' ' + fy + ' Z" fill="' + col + '" stroke="' + d2 + '" stroke-width="1"/>';
+        g += '<path d="M' + fx + ' ' + (fy - 14 * s) + ' L ' + fx + ' ' + (fy + 3 * s) + '" stroke="' + d2 + '" stroke-width=".8"/>';
+      } else if (type === "poppy") {
+        [[-7, -3], [7, -3], [-5, 6], [5, 6]].forEach(function (q) { g += '<circle cx="' + (fx + q[0] * s) + '" cy="' + (fy + q[1] * s) + '" r="' + 9.5 * s + '" fill="' + col + '" stroke="' + shade(col, 0.75) + '" stroke-width=".7"/>'; });
+        g += '<circle cx="' + fx + '" cy="' + fy + '" r="' + 4.2 * s + '" fill="#222"/>';
+        for (R = 0; R < 6; R++) g += '<circle cx="' + (fx + Math.cos(R) * 6.5 * s) + '" cy="' + (fy + Math.sin(R) * 6.5 * s) + '" r="' + 1 * s + '" fill="#222"/>';
+      } else if (type === "jasmine") {
+        [[0, 0], [-11, 6], [11, 6], [-6, -9], [7, -8]].slice(0, 2 + Math.min(3, stage - 8)).forEach(function (q) {
+          var cx = fx + q[0] * s * 1.3, cy = fy + q[1] * s * 1.3;
+          for (var pp = 0; pp < 5; pp++) g += '<ellipse cx="' + cx + '" cy="' + (cy - 4.5) + '" rx="2.6" ry="4.6" fill="#FFFFFF" stroke="#E3DECF" stroke-width=".5" transform="rotate(' + pp * 72 + ' ' + cx + ' ' + cy + ')"/>';
+          g += '<circle cx="' + cx + '" cy="' + cy + '" r="1.6" fill="#F6D24A"/>';
+        });
+      }
+      body += g;
+    }
+  }
+  o += '<g' + (thirsty && stage > 0 ? ' transform="rotate(-10 60 134)"' : "") + '><g class="sway" style="animation-delay:-' + (Math.random() * 4).toFixed(2) + 's">' + body + '</g></g>';
+  o += '<path d="M28 134 L92 134 L85 166 L35 166 Z" fill="#C8643B"/><rect x="24" y="128" width="72" height="10" rx="3" fill="#DA7A4F"/><ellipse cx="60" cy="130" rx="31" ry="3.5" fill="#5B3A29"/>';
+  o += '<path d="M40 150 h40" stroke="#B5552F" stroke-width="2" stroke-linecap="round"/>';
+  return o + '</svg>';
+}
+function skyStyle() {
+  var h = new Date().getHours();
+  if (h >= 6 && h < 11) return { bg: "linear-gradient(#BEE3F8,#E6F6FF 60%,#FFF6E0)", orb: "☀️", night: false };
+  if (h >= 11 && h < 17) return { bg: "linear-gradient(#8ECDF5,#CFEFFF 60%,#FFF8E6)", orb: "☀️", night: false };
+  if (h >= 17 && h < 20) return { bg: "linear-gradient(#FFB37A,#FFD6A5 55%,#FFF1D6)", orb: "🌅", night: false };
+  return { bg: "linear-gradient(#1C2541,#3A506B 65%,#5C6F8A)", orb: "🌙", night: true };
+}
+async function renderGarden() {
+  $app.innerHTML = '<div class="empty"><div class="e">🌱</div>Ο κήπος ανοίγει…</div>';
+  var r; try { r = await api("garden"); } catch (e) { toast(e.message); return; }
+  S.gardenData = r;
+  var mine = S.replanting ? null : r.plants.filter(function (p) { return p.mine; })[0], sky = skyStyle();
+  var h = '<div class="card" style="text-align:center;background:linear-gradient(160deg,#F1FAE8,#FFF6E0)"><div style="font-size:2.6em">🌱🌷🌻</div><h2 style="margin:4px 0;color:var(--olive)">Ο Κήπος της παρέας</h2>' +
+    '<p style="margin:4px 0">Κάθε μέλος φυτεύει ένα λουλούδι. Το ποτίζεις κάθε μέρα και μεγαλώνει. Μπορείς να ποτίσεις και των φίλων σου! 💧</p></div>';
+  if (!mine) {
+    h += '<div class="card"><h2 style="margin-top:0">🌰 Διάλεξε τι θα φυτέψεις</h2><div class="pgrid">' + Object.keys(PLANTS).map(function (k) {
+      return '<button class="ptile' + (S.pick === k ? " on" : "") + '" onclick="S.pick=\'' + k + '\';S.pickColor=null;renderGarden()">' + plantSVG(k, null, 12, false, 86) + '<b>' + PLANTS[k].name + '</b></button>';
+    }).join("") + '</div>';
+    var pk = S.pick || "sunflower";
+    if (PLANTS[pk].colors) h += '<label>Χρώμα</label><div class="chips">' + PLANTS[pk].colors.map(function (c) { return '<button class="cdot' + ((S.pickColor || PLANTS[pk].colors[0]) === c ? " on" : "") + '" style="background:' + c + '" onclick="S.pickColor=\'' + c + '\';renderGarden()"></button>'; }).join("") + '</div>';
+    h += '<label>Μια ευχή για το λουλούδι σου (προαιρετικά)</label><input type="text" id="gwish" maxlength="80" placeholder="π.χ. Υγεία και χαρά σε όλους 🌸">' +
+      '<button class="btn big olive" onclick="plantIt()">🌱 Φύτεψέ το</button>' + (S.replanting ? '<button class="btn big ghost" onclick="S.replanting=false;renderGarden()">Άκυρο</button>' : "") + '</div>';
+  } else {
+    var st = mine.stage, left = 12 - st;
+    h += '<div class="card mine-plant"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><div class="bigplant" id="myplant">' + plantSVG(mine.type, mine.color, st, mine.thirsty, 150) + '</div><div style="flex:1;min-width:0">' +
+      '<h2 style="margin:0">' + PLANTS[mine.type].name + '</h2><div class="hint">' + STAGE_NAMES[st] + (st < 12 ? " · ακόμη " + left + (left === 1 ? " πότισμα" : " ποτίσματα") + " μέχρι την πλήρη άνθιση" : " 🌸") + '</div>' +
+      '<div class="dots">' + Array.apply(null, Array(12)).map(function (_, i) { return '<span class="' + (i < st ? "on" : "") + '"></span>'; }).join("") + '</div>' +
+      '<div class="hint">💧 Ποτίστηκε ' + mine.water_count + ' φορές</div>' +
+      (mine.wish ? '<div class="wish" data-u>«' + esc(mine.wish) + '»</div>' : "") + '</div></div>' +
+      (mine.thirsty ? '<div class="demo" style="margin-top:10px">🥀 Το λουλούδι σου διψάει. Πότισέ το και θα ξαναχαμογελάσει!</div>' : "") +
+      (mine.by_me ? '<button class="btn big ghost" disabled>✔ Το πότισες σήμερα. Τα λέμε αύριο! 🌙</button>' : '<button class="btn big sky" onclick="waterPlant(\'' + mine.member_id + '\',this)">💧 Πότισε σήμερα</button>') +
+      (mine.who && mine.who.length ? '<div class="demo" style="background:#E8F6FF;border-color:#9BD0F2">💙 Σήμερα σε πότισαν: <b data-u>' + mine.who.map(esc).join(", ") + '</b></div>' : "") +
+      '<div class="row" style="margin-top:8px"><button class="btn small ghost" onclick="editWish()">✏️ Η ευχή μου</button><button class="btn small ghost" onclick="replant()">🔄 Φύτεψε κάτι άλλο</button></div></div>';
+  }
+  var f = S.gardenFilter || "all", myc = (S.me && S.me.country) || "CY";
+  var list = r.plants.filter(function (p) { return !p.mine && (f === "all" || p.country === myc); });
+  h += '<div class="tabs" style="margin-top:6px"><button class="chip ' + (f === "all" ? "on" : "") + '" onclick="S.gardenFilter=\'all\';renderGarden()">🌍 Όλος ο κόσμος</button><button class="chip ' + (f === "mine" ? "on" : "") + '" onclick="S.gardenFilter=\'mine\';renderGarden()">📍 Η χώρα μου</button></div>';
+  h += '<div class="garden' + (sky.night ? " night" : "") + '" style="background:' + sky.bg + '"><div class="orb">' + sky.orb + '</div>' + (sky.night ? '<div class="gstars"></div>' : '<div class="cloud c1">☁️</div><div class="cloud c2">☁️</div>') +
+    '<div class="gplants">' + (list.length ? list.map(function (p) {
+      return '<div class="gtile" id="gt_' + p.member_id + '">' + (p.today >= 2 ? '<div class="bfly">🦋</div>' : "") + (p.wish ? '<div class="gwish" data-u>' + esc(p.wish) + '</div>' : "") +
+        plantSVG(p.type, p.color, p.stage, p.thirsty, 104) + '<div class="gname"><span data-u>' + esc(p.name) + '</span> ' + flag(p.country) + '</div>' +
+        (p.by_me ? '<div class="gdone">✔ 💧</div>' : '<button class="gwater" onclick="waterPlant(\'' + p.member_id + '\',this)">💧 Πότισε</button>') + '</div>';
+    }).join("") : '<div class="empty" style="width:100%;color:' + (sky.night ? "#fff" : "var(--soft)") + '">Εδώ θα ανθίσουν τα λουλούδια των φίλων σου.<br>Κάλεσε κάποιον να φυτέψει! 🌻</div>') + '</div><div class="grass"></div></div>';
+  h += footer();
+  $app.innerHTML = h;
+}
+async function plantIt() {
+  var k = S.pick || "sunflower", c = PLANTS[k].colors ? (S.pickColor || PLANTS[k].colors[0]) : "";
+  try { await api("plant", { body: { type: k, color: c, wish: document.getElementById("gwish").value, replant: S.replanting } }); S.replanting = false; toast("Φυτεύτηκε! Πότισέ το για πρώτη φορά 🌱"); refreshMe().then(drawNav); renderGarden(); } catch (e) { toast(e.message); }
+}
+async function waterPlant(id, btn) {
+  if (btn) btn.disabled = true;
+  var host = id === S.me.id ? document.getElementById("myplant") : document.getElementById("gt_" + id);
+  if (host) { var dr = document.createElement("div"); dr.className = "drops"; dr.innerHTML = "<span>💧</span><span>💧</span><span>💧</span>"; host.style.position = "relative"; host.appendChild(dr); }
+  try {
+    var r = await api("water", { body: { id: id } });
+    setTimeout(function () { toast(r.grew ? (id === S.me.id ? "Μεγάλωσε! 🌱 Ευχαριστεί!" : "Το πότισες! Ο φίλος σου θα χαρεί 💙") : (id === S.me.id ? "Ποτίστηκε 💧" : "Το πότισες! Ο φίλος σου θα χαρεί 💙")); refreshMe().then(drawNav); renderGarden(); }, 1100);
+  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+}
+function editWish() {
+  var mine = S.gardenData.plants.filter(function (p) { return p.mine; })[0];
+  modal('<h3 style="margin-top:0">✏️ Η ευχή του λουλουδιού σου</h3><input type="text" id="gwish2" maxlength="80" value="' + esc(mine.wish || "") + '"><button class="btn big olive" onclick="saveWish()">Αποθήκευση</button><button class="btn big ghost" onclick="closeModal()">Άκυρο</button>');
+}
+async function saveWish() {
+  var mine = S.gardenData.plants.filter(function (p) { return p.mine; })[0];
+  try { await api("plant", { body: { type: mine.type, color: mine.color, wish: document.getElementById("gwish2").value } }); closeModal(); renderGarden(); } catch (e) { toast(e.message); }
+}
+function replant() {
+  if (!confirm(T("Να φυτέψεις κάτι καινούργιο; Το τωρινό σου λουλούδι θα ξεκινήσει ξανά από σπόρο."))) return;
+  S.replanting = true; S.pick = null; renderGarden();
+}
+
+// ================= ΞΕΚΟΥΡΑΣΗ =================
+var RX = { anim: null, timers: [] };
+function rxClear() {
+  if (RX.anim) cancelAnimationFrame(RX.anim); RX.anim = null;
+  RX.timers.forEach(clearTimeout); RX.timers = [];
+  stopAllSounds();
+}
+function rxLater(fn, ms) { var t = setTimeout(fn, ms); RX.timers.push(t); return t; }
+
+// ---------- ήχοι της φύσης (φτιάχνονται ζωντανά, χωρίς αρχεία) ----------
+var AU = { ctx: null, on: {}, bufs: {} };
+function actx() { if (!AU.ctx) AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (AU.ctx.state === "suspended") AU.ctx.resume(); return AU.ctx; }
+function noise(kind) {
+  if (AU.bufs[kind]) return AU.bufs[kind];
+  var c = actx(), len = c.sampleRate * 4, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), last = 0, b0 = 0, b1 = 0, b2 = 0;
+  for (var i = 0; i < len; i++) {
+    var w = Math.random() * 2 - 1;
+    if (kind === "brown") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+    else if (kind === "pink") { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; d[i] = (b0 + b1 + b2 + w * 0.05) * 1.8; }
+    else d[i] = w * 0.5;
+  }
+  return (AU.bufs[kind] = b);
+}
+function src(kind) { var c = actx(), s = c.createBufferSource(); s.buffer = noise(kind); s.loop = true; s.start(); return s; }
+function lfo(freq, depth, target) { var c = actx(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = freq; g.gain.value = depth; o.connect(g); g.connect(target); o.start(); return o; }
+var SOUNDS = {
+  rain: { name: "🌧️ Βροχή", make: function (out) {
+    var c = actx(), s = src("pink"), hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 500;
+    var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7000; s.connect(hp); hp.connect(lp); lp.connect(out);
+    var s2 = src("white"), bp = c.createBiquadFilter(), g2 = c.createGain(); bp.type = "bandpass"; bp.frequency.value = 3500; bp.Q.value = 0.6; g2.gain.value = 0.18; s2.connect(bp); bp.connect(g2); g2.connect(out);
+    return [s, s2];
+  } },
+  waves: { name: "🌊 Κύματα", make: function (out) {
+    var c = actx(), s = src("brown"), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 900; g.gain.value = 0.55;
+    s.connect(lp); lp.connect(g); g.connect(out); var l = lfo(0.085, 0.45, g.gain), l2 = lfo(0.085, 400, lp.frequency); return [s, l, l2];
+  } },
+  wind: { name: "🍃 Αέρας στα δέντρα", make: function (out) {
+    var c = actx(), s = src("pink"), bp = c.createBiquadFilter(), g = c.createGain(); bp.type = "bandpass"; bp.frequency.value = 600; bp.Q.value = 0.9; g.gain.value = 0.7;
+    s.connect(bp); bp.connect(g); g.connect(out); var l = lfo(0.06, 350, bp.frequency), l2 = lfo(0.11, 0.3, g.gain); return [s, l, l2];
+  } },
+  fire: { name: "🔥 Τζάκι", make: function (out) {
+    var c = actx(), s = src("brown"), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 500; g.gain.value = 0.6; s.connect(lp); lp.connect(g); g.connect(out);
+    var alive = { stop: function () { this.dead = true; } };
+    (function crack() {
+      if (alive.dead) return;
+      var t = c.currentTime, n = c.createBufferSource(), hp = c.createBiquadFilter(), eg = c.createGain();
+      n.buffer = noise("white"); hp.type = "highpass"; hp.frequency.value = 1500 + Math.random() * 2500;
+      eg.gain.setValueAtTime(0.0001, t); eg.gain.exponentialRampToValueAtTime(0.25 + Math.random() * 0.5, t + 0.004); eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03 + Math.random() * 0.05);
+      n.connect(hp); hp.connect(eg); eg.connect(out); n.start(t, Math.random() * 3); n.stop(t + 0.12);
+      setTimeout(crack, 60 + Math.random() * (Math.random() < 0.2 ? 900 : 250));
+    })();
+    return [s, alive];
+  } },
+  birds: { name: "🐦 Πουλιά", make: function (out) {
+    var c = actx(), alive = { stop: function () { this.dead = true; } };
+    function chirp(t, f) {
+      var o = c.createOscillator(), g = c.createGain(); o.type = "sine";
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (0.7 + Math.random() * 0.8), t + 0.09);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.13);
+    }
+    (function song() {
+      if (alive.dead) return;
+      var t = c.currentTime + 0.05, f = 2200 + Math.random() * 2200, n = 2 + Math.floor(Math.random() * 5);
+      for (var i = 0; i < n; i++) chirp(t + i * (0.11 + Math.random() * 0.06), f * (0.9 + Math.random() * 0.25));
+      setTimeout(song, 1200 + Math.random() * 4200);
+    })();
+    return [alive];
+  } }
+};
+function startSound(k, vol) {
+  stopSound(k); var c = actx(), g = c.createGain(); g.gain.value = 0; g.connect(c.destination);
+  g.gain.linearRampToValueAtTime(vol == null ? 0.6 : vol, c.currentTime + 1.5);
+  AU.on[k] = { g: g, parts: SOUNDS[k].make(g) };
+}
+function setVol(k, v) { if (AU.on[k]) AU.on[k].g.gain.setTargetAtTime(v, actx().currentTime, 0.1); }
+function stopSound(k) {
+  var x = AU.on[k]; if (!x) return; delete AU.on[k];
+  try { x.g.gain.setTargetAtTime(0, actx().currentTime, 0.3); } catch (e) { }
+  setTimeout(function () { x.parts.forEach(function (p) { try { p.stop(); } catch (e) { } }); try { x.g.disconnect(); } catch (e) { } }, 1200);
+}
+function stopAllSounds() { Object.keys(AU.on).forEach(stopSound); if (AU.pad) { AU.pad.forEach(function (o) { try { o.stop(); } catch (e) { } }); AU.pad = null; } }
+function chime() {
+  var c = actx(), t = c.currentTime;
+  [528, 792, 1056].forEach(function (f, i) {
+    var o = c.createOscillator(), g = c.createGain(); o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18 / (i + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.5);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 3.6);
+  });
+}
+function softPad(on) {
+  if (!on) { if (AU.pad) { AU.pad.forEach(function (o) { try { o.stop(); } catch (e) { } }); AU.pad = null; } return; }
+  var c = actx(), out = c.createGain(); out.gain.value = 0; out.connect(c.destination); out.gain.linearRampToValueAtTime(0.12, c.currentTime + 3);
+  AU.pad = [220, 277.18, 329.63, 440].map(function (f, i) {
+    var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; g.gain.value = 0.25;
+    o.connect(g); g.connect(out); o.start(); lfo(0.05 + i * 0.02, 0.15, g.gain); return o;
+  });
+}
+
+// ---------- τυχαιότητα με σπόρο (για σταθερές ζωγραφιές) ----------
+function seeded(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- τοπία σε καμβά ----------
+function drawScene(x, w, h, kind, t) {
+  var R = seeded(7), i, g;
+  if (kind === "sea") {
+    g = x.createLinearGradient(0, 0, 0, h * 0.62); g.addColorStop(0, "#5B5FC7"); g.addColorStop(0.45, "#F08A8A"); g.addColorStop(1, "#FFC48C");
+    x.fillStyle = g; x.fillRect(0, 0, w, h * 0.62);
+    var sy = h * 0.5 + Math.sin(t / 9000) * h * 0.02, sr = h * 0.09;
+    g = x.createRadialGradient(w * 0.5, sy, 0, w * 0.5, sy, sr * 3); g.addColorStop(0, "rgba(255,240,200,.9)"); g.addColorStop(1, "rgba(255,200,150,0)");
+    x.fillStyle = g; x.fillRect(0, 0, w, h * 0.62);
+    x.fillStyle = "#FFE3A3"; x.beginPath(); x.arc(w * 0.5, sy, sr, 0, 7); x.fill();
+    g = x.createLinearGradient(0, h * 0.6, 0, h); g.addColorStop(0, "#E07A7A"); g.addColorStop(0.3, "#6A5FB8"); g.addColorStop(1, "#2E3A78");
+    x.fillStyle = g; x.fillRect(0, h * 0.6, w, h * 0.4);
+    for (i = 0; i < 26; i++) {
+      var yy = h * 0.62 + i * i * h * 0.0006 + i * 3, amp = 1 + i * 0.25, ph = t / (1600 - i * 30) + i;
+      x.strokeStyle = "rgba(255,220,200," + (0.35 - i * 0.011) + ")"; x.lineWidth = 1 + i * 0.06; x.beginPath();
+      for (var xx = 0; xx <= w; xx += 8) x.lineTo(xx, yy + Math.sin(xx / (40 + i * 3) + ph) * amp);
+      x.stroke();
+    }
+    for (i = 0; i < 40; i++) {
+      var ry = h * 0.62 + R() * h * 0.3, rw = (12 + R() * 30) * (1 - (ry - h * 0.6) / h), shim = 0.5 + 0.5 * Math.sin(t / 400 + i);
+      x.fillStyle = "rgba(255,230,170," + (0.25 + 0.5 * shim) * 0.6 + ")"; x.fillRect(w * 0.5 - rw / 2 + (R() - 0.5) * 40, ry, rw, 2);
+    }
+  } else if (kind === "forest") {
+    g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#BFE7F5"); g.addColorStop(0.6, "#E9F7E4"); g.addColorStop(1, "#C9E7B5"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = "rgba(255,250,210,.9)"; x.beginPath(); x.arc(w * 0.8, h * 0.18, h * 0.07, 0, 7); x.fill();
+    var layers = [["#A9CFA0", 0.55, 0.16], ["#7FB07A", 0.65, 0.2], ["#4F8A55", 0.76, 0.24], ["#2F6B3E", 0.88, 0.3]];
+    layers.forEach(function (L, li) {
+      var r2 = seeded(11 + li); x.fillStyle = L[0];
+      x.fillRect(0, h * L[1], w, h);
+      for (var k = -1; k < w / 30 + 2; k++) {
+        var tx = k * 34 + r2() * 20, th = h * L[2] * (0.6 + r2() * 0.6), base = h * L[1] + 4;
+        x.beginPath(); x.moveTo(tx - th * 0.28, base); x.lineTo(tx, base - th); x.lineTo(tx + th * 0.28, base); x.fill();
+      }
+    });
+    for (i = 0; i < 18; i++) {
+      var lx = (R() * w + t / (30 + i * 3)) % (w + 40) - 20, ly = (R() * h + t / (18 + i)) % h, rot = t / 600 + i;
+      x.save(); x.translate(lx, ly); x.rotate(rot); x.fillStyle = ["#E9A23B", "#D9773A", "#F2C14E", "#B5651D"][i % 4];
+      x.beginPath(); x.ellipse(0, 0, 6, 3, 0, 0, 7); x.fill(); x.restore();
+    }
+  } else if (kind === "stars") {
+    g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#0B1026"); g.addColorStop(0.7, "#1E2A55"); g.addColorStop(1, "#3B3F6B"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (i = 0; i < 260; i++) {
+      var sx = R() * w, syy = R() * h * 0.92, base2 = R(), tw = 0.5 + 0.5 * Math.sin(t / (500 + base2 * 1500) + i);
+      x.fillStyle = "rgba(255,255," + (220 + Math.floor(base2 * 35)) + "," + (0.25 + 0.75 * tw * base2) + ")";
+      x.beginPath(); x.arc(sx, syy, 0.4 + base2 * 1.4, 0, 7); x.fill();
+    }
+    x.fillStyle = "#0E1530"; x.beginPath(); x.moveTo(0, h); for (var q = 0; q <= w; q += 20) x.lineTo(q, h * 0.9 - Math.sin(q / 90) * 14 - Math.sin(q / 37) * 6); x.lineTo(w, h); x.fill();
+  } else if (kind === "flowers") {
+    g = x.createLinearGradient(0, 0, 0, h * 0.5); g.addColorStop(0, "#8ED1F7"); g.addColorStop(1, "#E3F5FF"); x.fillStyle = g; x.fillRect(0, 0, w, h * 0.5);
+    x.fillStyle = "#FFE9A8"; x.beginPath(); x.arc(w * 0.18, h * 0.16, h * 0.08, 0, 7); x.fill();
+    x.fillStyle = "#9CCB6E"; x.beginPath(); x.moveTo(0, h * 0.5); for (i = 0; i <= w; i += 10) x.lineTo(i, h * 0.45 + Math.sin(i / 70) * 12); x.lineTo(w, h); x.lineTo(0, h); x.fill();
+    x.fillStyle = "#77B255"; x.fillRect(0, h * 0.58, w, h);
+    var cols = ["#E63946", "#F7C01E", "#FFFFFF", "#C77DFF", "#FF8FAB", "#FF9F1C"];
+    for (i = 0; i < 260; i++) {
+      var fy2 = h * 0.55 + Math.pow(R(), 0.7) * h * 0.45, fs = 2 + (fy2 - h * 0.55) / h * 16, fx2 = R() * w;
+      x.fillStyle = cols[Math.floor(R() * cols.length)];
+      for (var pp = 0; pp < 5; pp++) { x.beginPath(); x.arc(fx2 + Math.cos(pp * 1.26) * fs * 0.6, fy2 + Math.sin(pp * 1.26) * fs * 0.6, fs * 0.5, 0, 7); x.fill(); }
+      x.fillStyle = "#F6D24A"; x.beginPath(); x.arc(fx2, fy2, fs * 0.35, 0, 7); x.fill();
+    }
+  } else if (kind === "mountains") {
+    g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#FFB88C"); g.addColorStop(0.5, "#DE6262"); g.addColorStop(1, "#5A3F7A"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    [["#8E5A8C", 0.45], ["#6A417A", 0.58], ["#4A2E62", 0.72], ["#2E1C45", 0.86]].forEach(function (L, li) {
+      var r3 = seeded(30 + li); x.fillStyle = L[0]; x.beginPath(); x.moveTo(0, h);
+      var yb = h * L[1]; for (var k = 0; k <= w + 40; k += 40) x.lineTo(k, yb - r3() * h * 0.16); x.lineTo(w, h); x.fill();
+    });
+  }
+}
+function animScene(canvas, kind) {
+  var x = canvas.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  function size() { canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr; }
+  size();
+  (function loop(t) { if (!canvas.isConnected) return; if (canvas.width !== canvas.clientWidth * dpr) size(); x.setTransform(1, 0, 0, 1, 0, 0); x.scale(dpr, dpr); drawScene(x, canvas.clientWidth, canvas.clientHeight, kind, t || 0); RX.anim = requestAnimationFrame(loop); })(0);
+}
+
+// ---------- σκέψεις της ημέρας ----------
+var WISDOM = [
+  ["Δεν μας ταράζουν τα πράγματα, αλλά οι γνώμες μας για τα πράγματα.", "Επίκτητος"],
+  ["Μην επιζητάς να γίνονται τα πράγματα όπως θέλεις· θέλε να γίνονται όπως γίνονται, και θα ζεις ήρεμα.", "Επίκτητος"],
+  ["Από όσα υπάρχουν, άλλα εξαρτώνται από εμάς κι άλλα όχι.", "Επίκτητος"],
+  ["Έχεις εξουσία πάνω στο μυαλό σου, όχι στα γεγονότα. Αν το καταλάβεις, θα βρεις δύναμη.", "Μάρκος Αυρήλιος"],
+  ["Η ευτυχία της ζωής σου εξαρτάται από την ποιότητα των σκέψεών σου.", "Μάρκος Αυρήλιος"],
+  ["Πουθενά δεν βρίσκει ο άνθρωπος πιο ήσυχο καταφύγιο από μέσα στην ίδια του την ψυχή.", "Μάρκος Αυρήλιος"],
+  ["Ό,τι είναι καλό για τη μέλισσα, είναι καλό για όλο το μελίσσι.", "Μάρκος Αυρήλιος"],
+  ["Δεν είναι ότι έχουμε λίγο χρόνο, αλλά ότι χάνουμε πολύ.", "Σενέκας"],
+  ["Όπου υπάρχει άνθρωπος, υπάρχει ευκαιρία για καλοσύνη.", "Σενέκας"],
+  ["Υποφέρουμε πιο συχνά με τη φαντασία παρά στην πραγματικότητα.", "Σενέκας"],
+  ["Τα πάντα ρει.", "Ηράκλειτος"],
+  ["Ο χαρακτήρας του ανθρώπου είναι το πεπρωμένο του.", "Ηράκλειτος"],
+  ["Η ανεξέταστη ζωή δεν αξίζει να τη ζει κανείς.", "Σωκράτης"],
+  ["Ένα ξέρω, ότι δεν ξέρω τίποτα.", "Σωκράτης"],
+  ["Να είσαι ευγενικός· κάθε άνθρωπος που συναντάς δίνει μια δύσκολη μάχη.", "Παλαιά σοφία"],
+  ["Η αρχή είναι το ήμισυ του παντός.", "Πυθαγόρας"],
+  ["Μέτρον άριστον.", "Κλεόβουλος ο Λίνδιος"],
+  ["Γνῶθι σαυτόν — γνώρισε τον εαυτό σου.", "Δελφικό ρητό"],
+  ["Δεν χαλάς ό,τι έχεις ποθώντας ό,τι δεν έχεις· θυμήσου ότι κι αυτό που έχεις κάποτε το ευχόσουν.", "Επίκουρος"],
+  ["Από όλα όσα μας δίνει η σοφία για μια ευτυχισμένη ζωή, το μεγαλύτερο είναι η φιλία.", "Επίκουρος"],
+  ["Το ταξίδι των χιλίων μιλίων αρχίζει με ένα βήμα.", "Λάο Τσε"],
+  ["Η φύση δεν βιάζεται, κι όμως όλα ολοκληρώνονται.", "Λάο Τσε"],
+  ["Όποιος ξέρει τους άλλους είναι έξυπνος· όποιος ξέρει τον εαυτό του είναι φωτισμένος.", "Λάο Τσε"],
+  ["Δεν έχει σημασία πόσο αργά προχωράς, αρκεί να μη σταματάς.", "Κομφούκιος"],
+  ["Ό,τι δεν θέλεις να σου κάνουν, μην το κάνεις στους άλλους.", "Κομφούκιος"],
+  ["Το μίσος δεν σβήνει με μίσος· σβήνει μόνο με αγάπη.", "Ντάμαπαντα"],
+  ["Η ειρήνη έρχεται από μέσα σου· μην την ψάχνεις έξω.", "Βουδιστική σοφία"],
+  ["Η πληγή είναι το σημείο από όπου μπαίνει μέσα σου το φως.", "Ρουμί"],
+  ["Ό,τι ψάχνεις, σε ψάχνει κι αυτό.", "Ρουμί"],
+  ["Γίνε ήρεμος σαν τη θάλασσα που ξεκουράζεται μετά την καταιγίδα.", "Παλαιά σοφία"],
+  ["Ο καλύτερος τρόπος να βρεις τον εαυτό σου είναι να χαθείς στην υπηρεσία των άλλων.", "Μαχάτμα Γκάντι"],
+  ["Γίνε εσύ η αλλαγή που θέλεις να δεις στον κόσμο.", "Πνεύμα του Γκάντι"],
+  ["Λίγο φως διώχνει πολύ σκοτάδι.", "Παλαιά σοφία"],
+  ["Όποιος φυτεύει δέντρα, ξέροντας πως ποτέ δεν θα καθίσει στη σκιά τους, έχει αρχίσει να καταλαβαίνει το νόημα της ζωής.", "Παλαιά σοφία"],
+  ["Η ευγνωμοσύνη κάνει ό,τι έχουμε αρκετό.", "Παλαιά σοφία"],
+  ["Ο ήλιος ανατέλλει κάθε μέρα, ακόμη κι όταν δεν τον βλέπουμε πίσω από τα σύννεφα.", "Παλαιά σοφία"],
+  ["Ζούμε τη ζωή μόνο στο παρόν· το χθες πέρασε και το αύριο δεν ήρθε ακόμη.", "Παλαιά σοφία"],
+  ["Η σιωπή είναι μερικές φορές η καλύτερη απάντηση.", "Παλαιά σοφία"],
+  ["Ένα χαμόγελο είναι η πιο σύντομη απόσταση ανάμεσα σε δύο ανθρώπους.", "Παλαιά σοφία"],
+  ["Ο φίλος είναι μία ψυχή που κατοικεί σε δύο σώματα.", "Αριστοτέλης"],
+  ["Είμαστε ό,τι κάνουμε επανειλημμένα.", "Πνεύμα του Αριστοτέλη"],
+  ["Η ελπίδα είναι ένα ξύπνιο όνειρο.", "Αριστοτέλης"]
+];
+function wisdomToday() { var d = Math.floor((Date.now() + 2 * 3600000) / 86400000); return WISDOM[d % WISDOM.length]; }
+
+// ---------- η αρχική σελίδα της Ξεκούρασης ----------
+var DOORS = [
+  ["breath", "🌬️", "Ανάσα", "Ανάσανε αργά μαζί με τον κύκλο", "linear-gradient(135deg,#A1C4FD,#C2E9FB)"],
+  ["calm", "🌅", "Γαλήνη", "Τοπίο, σκέψη της ημέρας, τρία ευχαριστώ", "linear-gradient(135deg,#FBC2EB,#FFD3A5)"],
+  ["sounds", "🎵", "Ήχοι της φύσης", "Βροχή, κύματα, πουλιά, τζάκι", "linear-gradient(135deg,#B7F8DB,#50A7C2)"],
+  ["kind", "💌", "Ένας καλός λόγος", "Στείλε και πάρε καλοσύνη", "linear-gradient(135deg,#FF9A9E,#FECFEF)"],
+  ["colors", "🎨", "Χρώματα", "Χρωμάτισε με το δάχτυλο", "linear-gradient(135deg,#F6D365,#FDA085)"],
+  ["sky", "🌌", "Ο ουρανός απόψε", "Αστέρια και η Σελήνη του σήμερα", "linear-gradient(135deg,#30336B,#6A89CC)"],
+  ["puzzle", "🧩", "Ήρεμο παζλ", "Χωρίς χρόνο, χωρίς βαθμούς", "linear-gradient(135deg,#D4FC79,#96E6A1)"]
+];
+function renderRelax() {
+  rxClear();
+  var sub = S.relaxSub;
+  if (sub && RELAX_PAGES[sub]) return RELAX_PAGES[sub]();
+  var k = (S.me && S.me.kind_unread) || 0;
+  $app.innerHTML = '<div class="card" style="text-align:center;background:linear-gradient(160deg,#FFF0F5,#EAF6FF)"><div style="font-size:2.6em">🌈</div><h2 style="margin:4px 0;color:var(--plum)">Ξεκούραση</h2><p style="margin:4px 0">Μια μικρή στάση για την ψυχή σου. Διάλεξε ό,τι σε τραβάει.</p></div>' +
+    '<div class="doors">' + DOORS.map(function (d) {
+      return '<button class="door" style="background:' + d[4] + ';' + (d[0] === "sky" ? "color:#fff" : "") + '" onclick="openRelax(\'' + d[0] + '\')"><span class="dic">' + d[1] + '</span><b>' + d[2] + '</b><span class="dsub">' + d[3] + '</span>' + (d[0] === "kind" && k ? '<span class="dot" style="top:10px;right:12px">' + k + '</span>' : "") + '</button>';
+    }).join("") + '</div>' + footer();
+}
+function openRelax(k) { S.relaxSub = k; window.scrollTo(0, 0); renderRelax(); }
+function backRelax() { S.relaxSub = null; renderRelax(); }
+function rxHead(ic, t) { return '<div class="row" style="margin-bottom:10px"><button class="btn small ghost" onclick="backRelax()">← Ξεκούραση</button><h2 style="margin:0">' + ic + ' ' + t + '</h2></div>'; }
+
+var RELAX_PAGES = {
+  // ---------- Ανάσα ----------
+  breath: function () {
+    var dur = S.brDur || 3, snd = S.brSnd || "waves";
+    $app.innerHTML = rxHead("🌬️", "Ανάσα") +
+      '<div class="card" style="text-align:center;background:linear-gradient(180deg,#EAF4FF,#FDF0FF)">' +
+      '<div class="breathwrap"><div class="breathc" id="bc"></div><div class="breatht" id="bt">Έτοιμος;</div></div>' +
+      '<div id="bleft" class="hint" style="min-height:1.5em"></div>' +
+      '<div id="bctl"><label>Πόση ώρα;</label><div class="chips" style="justify-content:center">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
+      '<label>Ήχος</label><div class="chips" style="justify-content:center">' + [["", "🔇 Χωρίς"], ["waves", "🌊 Κύματα"], ["rain", "🌧️ Βροχή"], ["birds", "🐦 Πουλιά"]].map(function (o) { return '<button class="chip ' + (snd === o[0] ? "on" : "") + '" onclick="S.brSnd=\'' + o[0] + '\';RELAX_PAGES.breath()">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:14px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
+      '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα. Η αργή εκπνοή ηρεμεί την καρδιά και το νευρικό σύστημα.</p></div>' + footer();
+  },
+  // ---------- Γαλήνη ----------
+  calm: function () {
+    var sc = S.calmScene || "sea", w = wisdomToday(), th = load("avli_thanks") || {}, today = new Date().toISOString().slice(0, 10), mine = th[today] || ["", "", ""];
+    var past = Object.keys(th).filter(function (d) { return d !== today; }).sort().reverse().slice(0, 7);
+    $app.innerHTML = rxHead("🌅", "Γαλήνη") +
+      '<div class="chips">' + [["sea", "🌅 Θάλασσα"], ["forest", "🌲 Δάσος"], ["stars", "🌌 Αστέρια"]].map(function (o) { return '<button class="chip ' + (sc === o[0] ? "on" : "") + '" onclick="S.calmScene=\'' + o[0] + '\';RELAX_PAGES.calm()">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="scene"><canvas id="cv"></canvas><button class="sndbtn" id="csnd" onclick="toggleCalmSound()">' + (AU.on.calm ? "🔊" : "🔈") + '</button></div>' +
+      '<div class="card quote"><div class="hint">✨ Η σκέψη της ημέρας</div><p class="qt">«' + esc(w[0]) + '»</p><div class="qa">— ' + esc(w[1]) + '</div></div>' +
+      '<div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">🙏 Τρία ευχαριστώ για σήμερα</h3><p class="hint">Τρία μικρά πράγματα που σε χαροποίησαν σήμερα. Μένουν μόνο στη συσκευή σου.</p>' +
+      [0, 1, 2].map(function (i) { return '<input type="text" class="thx" maxlength="120" data-u placeholder="' + (i + 1) + '. ' + ["π.χ. ο καφές το πρωί", "π.χ. ένα τηλεφώνημα από φίλο", "π.χ. ο ήλιος στο μπαλκόνι"][i] + '" value="' + esc(mine[i] || "") + '" style="margin-top:8px">'; }).join("") +
+      '<button class="btn big olive" onclick="saveThanks()">💛 Κράτα τα</button>' +
+      (past.length ? '<details style="margin-top:10px"><summary><b>Τα ευχαριστώ των προηγούμενων ημερών</b></summary>' + past.map(function (d) { return '<div class="cm"><b>' + d.split("-").reverse().join("/") + '</b><div data-u>' + th[d].filter(Boolean).map(esc).join(" · ") + '</div></div>'; }).join("") + '</details>' : "") + '</div>' + footer();
+    animScene(document.getElementById("cv"), sc);
+    if (S.calmSound) { S.calmSound = false; toggleCalmSound(); }
+  },
+  // ---------- Ήχοι ----------
+  sounds: function () {
+    var vols = S.vols || {};
+    $app.innerHTML = rxHead("🎵", "Ήχοι της φύσης") + '<p class="hint">Άναψε έναν ή περισσότερους ήχους και φτιάξε τον δικό σου. Βάλε ακουστικά για καλύτερο αποτέλεσμα.</p>' +
+      Object.keys(SOUNDS).map(function (k) {
+        var on = !!AU.on[k], v = vols[k] == null ? 0.6 : vols[k];
+        return '<div class="card snd' + (on ? " on" : "") + '"><button class="sndt" onclick="toggleSnd(\'' + k + '\')">' + SOUNDS[k].name + '<span>' + (on ? "⏸" : "▶") + '</span></button>' +
+          '<input type="range" min="0" max="1" step="0.05" value="' + v + '" oninput="S.vols=S.vols||{};S.vols[\'' + k + '\']=+this.value;setVol(\'' + k + '\',+this.value)" aria-label="ένταση"></div>';
+      }).join("") + '<button class="btn big ghost" onclick="stopAllSounds();RELAX_PAGES.sounds()">⏹ Σταμάτα όλους τους ήχους</button>' +
+      '<label>⏲️ Να σβήσουν μόνοι τους σε:</label><div class="chips">' + [10, 30, 60].map(function (m) { return '<button class="chip ' + (S.sleepT === m ? "on" : "") + '" onclick="sleepTimer(' + m + ')">' + m + ' λεπτά</button>'; }).join("") + '</div>' + footer();
+  },
+  // ---------- Καλός λόγος ----------
+  kind: async function () {
+    var ideas = ["Να ξέρεις ότι αξίζεις.", "Σήμερα θα πάει καλά. 🌞", "Ο κόσμος είναι πιο όμορφος μαζί σου.", "Είσαι πιο δυνατός απ' όσο νομίζεις.", "Ένα χαμόγελο για σένα 🙂", "Κάποιος σε σκέφτεται με αγάπη.", "Ανάσανε· όλα θα βρουν τον δρόμο τους."];
+    $app.innerHTML = rxHead("💌", "Ένας καλός λόγος") +
+      '<div class="card" style="background:linear-gradient(160deg,#FFF0F3,#FFF8E7)"><h3 style="margin-top:0">✍️ Στείλε έναν καλό λόγο</h3><p class="hint">Θα πάει σε ένα τυχαίο μέλος της Αυλής, ανώνυμα. Ίσως είναι ακριβώς αυτό που χρειαζόταν σήμερα.</p>' +
+      '<textarea id="kw" maxlength="300" style="min-height:90px" placeholder="Γράψε κάτι καλό…"></textarea><div class="chips">' + ideas.map(function (t) { return '<button class="chip" onclick="document.getElementById(\'kw\').value=this.textContent">' + esc(t) + '</button>'; }).join("") + '</div>' +
+      '<button class="btn big" style="background:linear-gradient(135deg,#FF758C,#FF7EB3)" onclick="sendKind()">💌 Στείλ\' το</button></div>' +
+      '<div class="card"><h3 style="margin-top:0">📬 Οι καλοί λόγοι που πήρες</h3><div id="kinbox"><div class="hint">Φορτώνει…</div></div></div>' + footer();
+    try {
+      var r = await api("kind-inbox"), box = document.getElementById("kinbox"); if (!box) return;
+      box.innerHTML = (r.sent ? '<p class="hint">Έχεις στείλει ' + r.sent + ' καλούς λόγους. Ευχαριστούμε! 🌸</p>' : "") + (r.words.length ? r.words.map(function (k, i) {
+        return '<div class="kcard" style="background:' + ["#FFF0F3", "#EEF7FF", "#F1FAE8", "#FFF8E1", "#F5EEFF"][i % 5] + '"><div class="kt" data-u>' + esc(k.body) + '</div><div class="hint">— από έναν φίλο της Αυλής · ' + ago(k.created) + ' <a href="#" onclick="reportKind(\'' + k.id + '\');return false">⚠️</a></div></div>';
+      }).join("") : '<div class="hint">Δεν έχεις ακόμη. Στείλε εσύ πρώτος· η καλοσύνη επιστρέφει! 💫</div>');
+      refreshMe().then(drawNav);
+    } catch (e) { }
+  },
+  // ---------- Χρώματα ----------
+  colors: function () {
+    var dsg = S.colDesign || "mandala", pal = ["#FF595E", "#FF924C", "#FFCA3A", "#C5CA30", "#8AC926", "#52A675", "#1982C4", "#4267AC", "#6A4C93", "#B5179E", "#F28CA8", "#FFD6A5", "#A0C4FF", "#BDB2FF", "#8B5A2B", "#FFFFFF"];
+    S.colPick = S.colPick || "#FF595E";
+    $app.innerHTML = rxHead("🎨", "Χρώματα") +
+      '<div class="chips">' + [["mandala", "🌸 Μάνταλα"], ["flower", "🌷 Λουλούδι"], ["butterfly", "🦋 Πεταλούδα"], ["fish", "🐠 Ψαράκι"], ["seaside", "⛵ Ακρογιαλιά"]].map(function (o) { return '<button class="chip ' + (dsg === o[0] ? "on" : "") + '" onclick="S.colDesign=\'' + o[0] + '\';RELAX_PAGES.colors()">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="card" style="padding:8px"><div id="cboard" class="cboard">' + (load("avli_col_" + dsg) || COLORING[dsg]()) + '</div></div>' +
+      '<div class="palette">' + pal.map(function (c) { return '<button class="cdot' + (S.colPick === c ? " on" : "") + '" style="background:' + c + '" onclick="S.colPick=\'' + c + '\';document.querySelectorAll(\'.palette .cdot\').forEach(function(b){b.classList.remove(\'on\')});this.classList.add(\'on\')"></button>'; }).join("") + '</div>' +
+      '<div class="row"><button class="btn small ghost" onclick="store(\'avli_col_' + dsg + '\',null);RELAX_PAGES.colors()">🗑️ Από την αρχή</button><button class="btn small sky" onclick="saveColoring()">💾 Κράτα την εικόνα</button></div>' + footer();
+    document.getElementById("cboard").addEventListener("click", function (e) {
+      var t = e.target; if (!t.classList || !t.classList.contains("r")) return;
+      t.setAttribute("fill", S.colPick); store("avli_col_" + dsg, document.getElementById("cboard").innerHTML);
+    });
+  },
+  // ---------- Ουρανός ----------
+  sky: function () {
+    var m = moonInfo();
+    $app.innerHTML = rxHead("🌌", "Ο ουρανός απόψε") +
+      '<div class="scene tall"><canvas id="skycv"></canvas><button class="sndbtn" onclick="S.skyPad=!S.skyPad;softPad(S.skyPad);this.textContent=S.skyPad?\'🔊\':\'🔈\'">' + (S.skyPad ? "🔊" : "🔈") + '</button></div>' +
+      '<div class="card quote" style="background:#EEF0FF"><div class="hint">🌙 Η Σελήνη απόψε</div><p class="qt" style="font-style:normal"><b>' + m.name + '</b> · φωτισμένη ' + Math.round(m.illum * 100) + '%</p><div class="hint">Κοίτα για λίγο τον ουρανό. Το ίδιο φεγγάρι το βλέπουν απόψε όλοι οι άνθρωποι της γης.</div></div>' + footer();
+    if (S.skyPad) { softPad(false); softPad(true); }
+    var cv = document.getElementById("skycv"), x = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), shoot = null;
+    (function loop(t) {
+      if (!cv.isConnected) return;
+      var w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); drawScene(x, w, h, "stars", t || 0); drawMoon(x, w * 0.72, h * 0.26, Math.min(w, h) * 0.12, m);
+      if (!shoot && Math.random() < 0.004) shoot = { x: Math.random() * w * 0.6, y: Math.random() * h * 0.3, life: 0 };
+      if (shoot) { shoot.life += 1; var px = shoot.x + shoot.life * 7, py = shoot.y + shoot.life * 3; x.strokeStyle = "rgba(255,255,255," + (1 - shoot.life / 40) + ")"; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); x.lineTo(px - 40, py - 17); x.stroke(); if (shoot.life > 40) shoot = null; }
+      RX.anim = requestAnimationFrame(loop);
+    })(0);
+  },
+  // ---------- Παζλ ----------
+  puzzle: function () {
+    var img = S.pzImg || "flowers", n = S.pzN || 3;
+    $app.innerHTML = rxHead("🧩", "Ήρεμο παζλ") +
+      '<div class="chips">' + [["flowers", "🌸 Λιβάδι"], ["sea", "🌅 Θάλασσα"], ["mountains", "🏔️ Βουνά"], ["forest", "🌲 Δάσος"]].map(function (o) { return '<button class="chip ' + (img === o[0] ? "on" : "") + '" onclick="S.pzImg=\'' + o[0] + '\';S.pz=null;RELAX_PAGES.puzzle()">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="chips">' + [[3, "Εύκολο (9 κομμάτια)"], [4, "Πιο δύσκολο (16)"]].map(function (o) { return '<button class="chip ' + (n === o[0] ? "on" : "") + '" onclick="S.pzN=' + o[0] + ';S.pz=null;RELAX_PAGES.puzzle()">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<p class="hint">Πάτα ένα κομμάτι και μετά εκεί όπου θέλεις να πάει. Τα δύο αλλάζουν θέση.</p><div class="card" style="padding:8px"><div id="pzb" class="pzb" style="grid-template-columns:repeat(' + n + ',1fr)"></div></div>' +
+      '<div id="pzmsg"></div><div class="row"><button class="btn small ghost" onclick="S.pz=null;RELAX_PAGES.puzzle()">🔀 Ανακάτεμα</button></div>' + footer();
+    var c = document.createElement("canvas"); c.width = 600; c.height = 600; var x = c.getContext("2d"); drawScene(x, 600, 600, img, 2000);
+    var url = c.toDataURL("image/jpeg", 0.85);
+    if (!S.pz || S.pz.length !== n * n) { var a = []; for (var i = 0; i < n * n; i++) a.push(i); do { for (var j = a.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)), tt = a[j]; a[j] = a[k]; a[k] = tt; } } while (a.every(function (v, i2) { return v === i2; })); S.pz = a; S.pzSel = null; }
+    drawPuzzle(url, n);
+  }
+};
+// ---------- βοηθητικά των σελίδων ----------
+var breathRun = null;
+function startBreath() {
+  var dur = (S.brDur || 3) * 60, snd = S.brSnd == null ? "waves" : S.brSnd, end = Date.now() + dur * 1000;
+  actx(); if (snd) startSound(snd, 0.45);
+  document.getElementById("bctl").style.display = "none";
+  var bc = document.getElementById("bc"), bt = document.getElementById("bt"), bl = document.getElementById("bleft");
+  function phase(name, ms, scale) { if (!bc.isConnected) return; bt.textContent = T(name); bc.style.transitionDuration = ms + "ms"; bc.style.transform = "scale(" + scale + ")"; }
+  function cycle() {
+    if (!bc.isConnected) return;
+    var rem = Math.max(0, Math.round((end - Date.now()) / 1000));
+    bl.textContent = T("Απομένουν") + " " + Math.floor(rem / 60) + ":" + ("0" + rem % 60).slice(-2);
+    if (Date.now() >= end) { stopAllSounds(); chime(); bt.textContent = T("Μπράβο 🌿"); bc.style.transform = "scale(1.15)"; bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>'; rxLater(function () { if (document.getElementById("bctl")) document.getElementById("bctl").style.display = "block"; }, 2500); return; }
+    phase("Εισπνοή…", 4000, 1.6);
+    rxLater(function () { phase("Κράτα…", 2000, 1.6); }, 4000);
+    rxLater(function () { phase("Εκπνοή…", 6000, 1); }, 6000);
+    rxLater(cycle, 12000);
+  }
+  cycle();
+}
+function toggleCalmSound() {
+  var sc = S.calmScene || "sea", map = { sea: "waves", forest: "birds", stars: null };
+  S.calmSound = !S.calmSound;
+  if (S.calmSound) { if (map[sc]) startSound(map[sc], 0.5); if (sc === "forest") startSound("wind", 0.3); if (sc === "stars") softPad(true); }
+  else stopAllSounds();
+  var b = document.getElementById("csnd"); if (b) b.textContent = S.calmSound ? "🔊" : "🔈";
+}
+function saveThanks() {
+  var th = load("avli_thanks") || {}, today = new Date().toISOString().slice(0, 10);
+  th[today] = Array.prototype.map.call(document.querySelectorAll(".thx"), function (i) { return i.value.trim(); });
+  var keys = Object.keys(th).sort(); while (keys.length > 60) delete th[keys.shift()];
+  store("avli_thanks", th); toast("Κρατήθηκαν 💛 Καλή συνέχεια στη μέρα σου!");
+}
+function toggleSnd(k) { if (AU.on[k]) stopSound(k); else startSound(k, (S.vols && S.vols[k] != null) ? S.vols[k] : 0.6); RELAX_PAGES.sounds(); }
+function sleepTimer(m) { S.sleepT = m; RX.timers.push(setTimeout(function () { stopAllSounds(); S.sleepT = null; toast("Οι ήχοι σταμάτησαν. Καλή ξεκούραση 🌙"); if (S.relaxSub === "sounds") RELAX_PAGES.sounds(); }, m * 60000)); RELAX_PAGES.sounds(); toast("Θα σβήσουν σε " + m + " λεπτά"); }
+async function sendKind() {
+  var t = document.getElementById("kw").value;
+  try { await api("kind", { body: { body: t } }); document.getElementById("kw").value = ""; toast("Ο καλός σου λόγος ταξιδεύει σε έναν φίλο της Αυλής 💌"); } catch (e) { toast(e.message); }
+}
+async function reportKind(id) { if (!confirm(T("Να αναφερθεί αυτό το μήνυμα στον διαχειριστή;"))) return; try { await api("kind-report", { body: { id: id } }); RELAX_PAGES.kind(); } catch (e) { toast(e.message); } }
+function moonInfo() {
+  var P = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14), age = ((Date.now() - ref) / 86400000) % P; if (age < 0) age += P;
+  var illum = (1 - Math.cos(2 * Math.PI * age / P)) / 2;
+  var names = [[1.84, "Νέα Σελήνη"], [5.53, "Αύξων μηνίσκος"], [9.22, "Πρώτο τέταρτο"], [12.91, "Αύξουσα Σελήνη"], [16.61, "Πανσέληνος"], [20.3, "Φθίνουσα Σελήνη"], [23.99, "Τελευταίο τέταρτο"], [27.68, "Φθίνων μηνίσκος"], [99, "Νέα Σελήνη"]];
+  var name = names.filter(function (n) { return age < n[0]; })[0][1];
+  return { age: age, P: P, illum: illum, name: name };
+}
+function drawMoon(x, cx, cy, r, m) {
+  var g = x.createRadialGradient(cx, cy, r, cx, cy, r * 3); g.addColorStop(0, "rgba(255,250,220,.25)"); g.addColorStop(1, "rgba(255,250,220,0)");
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r * 3, 0, 7); x.fill();
+  x.fillStyle = "#2B2F4A"; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  var waxing = m.age < m.P / 2, k = Math.cos(2 * Math.PI * m.age / m.P);
+  x.fillStyle = "#FFF6D5"; x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, !waxing); x.closePath(); x.fill();
+  x.fillStyle = k < 0 ? "#FFF6D5" : "#2B2F4A"; x.beginPath(); x.ellipse(cx, cy, Math.max(0.01, r * Math.abs(k)), r, 0, 0, 7); x.fill();
+  x.fillStyle = "rgba(200,190,160,.25)"; [[-0.3, -0.2, 0.18], [0.25, 0.3, 0.13], [0.1, -0.45, 0.1]].forEach(function (c) { x.beginPath(); x.arc(cx + c[0] * r, cy + c[1] * r, c[2] * r, 0, 7); x.fill(); });
+}
+function drawPuzzle(url, n) {
+  var b = document.getElementById("pzb"); if (!b) return;
+  b.innerHTML = S.pz.map(function (v, i) {
+    var r = Math.floor(v / n), c = v % n;
+    return '<button class="pzt' + (S.pzSel === i ? " sel" : "") + '" style="background-image:url(' + url + ');background-size:' + n * 100 + '% ' + n * 100 + '%;background-position:' + (c * 100 / (n - 1)) + '% ' + (r * 100 / (n - 1)) + '%" onclick="pzTap(' + i + ')"></button>';
+  }).join("");
+  S.pzUrl = url;
+  if (S.pz.every(function (v, i) { return v === i; })) { b.classList.add("done"); document.getElementById("pzmsg").innerHTML = '<div class="card" style="text-align:center;background:#F1FAE8"><div style="font-size:2.4em">🌸</div><b>Μπράβο! Το ολοκλήρωσες.</b><br><span class="hint">Πάρε μια ανάσα και χάρου την εικόνα.</span></div>'; chime(); }
+}
+function pzTap(i) {
+  if (S.pzSel == null) { S.pzSel = i; } else { var a = S.pz, t = a[i]; a[i] = a[S.pzSel]; a[S.pzSel] = t; S.pzSel = null; }
+  drawPuzzle(S.pzUrl, S.pzN || 3);
+}
+function saveColoring() {
+  var svg = document.querySelector("#cboard svg"); if (!svg) return;
+  var data = new XMLSerializer().serializeToString(svg), img = new Image();
+  img.onload = function () {
+    var c = document.createElement("canvas"); c.width = 900; c.height = 900; var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 900, 900); x.drawImage(img, 0, 0, 900, 900);
+    var a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = "zografia-avli.png"; document.body.appendChild(a); a.click(); a.remove();
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data);
+}
+// ---------- σχέδια για χρωμάτισμα ----------
+function rg(tag, attrs) { return "<" + tag + ' class="r" fill="#FFFFFF" stroke="#4A4A4A" stroke-width="1.6" ' + attrs + "/>"; }
+var COLORING = {
+  mandala: function () {
+    var o = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">' + rg("rect", 'x="0" y="0" width="300" height="300"'), i;
+    o += rg("circle", 'cx="150" cy="150" r="140"');
+    for (i = 0; i < 24; i++) o += rg("ellipse", 'cx="150" cy="22" rx="9" ry="18" transform="rotate(' + i * 15 + ' 150 150)"');
+    o += rg("circle", 'cx="150" cy="150" r="112"');
+    for (i = 0; i < 12; i++) o += rg("ellipse", 'cx="150" cy="60" rx="17" ry="34" transform="rotate(' + i * 30 + ' 150 150)"');
+    for (i = 0; i < 16; i++) o += rg("circle", 'cx="150" cy="88" r="8" transform="rotate(' + (i * 22.5 + 11.25) + ' 150 150)"');
+    o += rg("circle", 'cx="150" cy="150" r="55"');
+    for (i = 0; i < 8; i++) o += rg("ellipse", 'cx="150" cy="115" rx="12" ry="26" transform="rotate(' + i * 45 + ' 150 150)"');
+    o += rg("circle", 'cx="150" cy="150" r="20"') + rg("circle", 'cx="150" cy="150" r="9"');
+    return o + "</svg>";
+  },
+  flower: function () {
+    var o = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">' + rg("rect", 'x="0" y="0" width="300" height="230"') + rg("rect", 'x="0" y="230" width="300" height="70"') + rg("circle", 'cx="45" cy="45" r="25"'), i;
+    o += rg("path", 'd="M140 150 L160 150 L160 255 L140 255 Z"');
+    o += rg("ellipse", 'cx="118" cy="205" rx="26" ry="11" transform="rotate(-25 118 205)"') + rg("ellipse", 'cx="182" cy="195" rx="26" ry="11" transform="rotate(25 182 195)"');
+    for (i = 0; i < 8; i++) o += rg("ellipse", 'cx="150" cy="78" rx="20" ry="38" transform="rotate(' + i * 45 + ' 150 112)"');
+    o += rg("circle", 'cx="150" cy="112" r="24"') + rg("circle", 'cx="150" cy="112" r="11"');
+    o += rg("path", 'd="M105 255 L195 255 L185 295 L115 295 Z"') + rg("rect", 'x="98" y="246" width="104" height="14" rx="4"');
+    o += rg("circle", 'cx="245" cy="60" r="10"') + rg("circle", 'cx="262" cy="70" r="10"') + rg("circle", 'cx="250" cy="78" r="10"');
+    return o + "</svg>";
+  },
+  butterfly: function () {
+    var o = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">' + rg("rect", 'x="0" y="0" width="300" height="300"');
+    o += rg("ellipse", 'cx="95" cy="110" rx="62" ry="50" transform="rotate(-25 95 110)"') + rg("ellipse", 'cx="205" cy="110" rx="62" ry="50" transform="rotate(25 205 110)"');
+    o += rg("ellipse", 'cx="105" cy="195" rx="45" ry="38" transform="rotate(20 105 195)"') + rg("ellipse", 'cx="195" cy="195" rx="45" ry="38" transform="rotate(-20 195 195)"');
+    [[85, 100, 18], [215, 100, 18], [60, 125, 9], [240, 125, 9], [105, 200, 14], [195, 200, 14], [118, 78, 8], [182, 78, 8]].forEach(function (c) { o += rg("circle", 'cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"'); });
+    o += rg("ellipse", 'cx="150" cy="155" rx="10" ry="62"') + rg("circle", 'cx="150" cy="85" r="13"');
+    o += '<path d="M146 74 Q130 45 118 40 M154 74 Q170 45 182 40" stroke="#4A4A4A" stroke-width="2" fill="none"/>' + rg("circle", 'cx="118" cy="40" r="5"') + rg("circle", 'cx="182" cy="40" r="5"');
+    return o + "</svg>";
+  },
+  fish: function () {
+    var o = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">' + rg("rect", 'x="0" y="0" width="300" height="255"') + rg("path", 'd="M0 255 Q75 240 150 255 T300 255 L300 300 L0 300 Z"');
+    o += rg("path", 'd="M30 300 Q20 250 40 220 Q55 250 45 300 Z"') + rg("path", 'd="M255 300 Q245 240 268 205 Q282 250 272 300 Z"');
+    o += rg("path", 'd="M205 140 L265 95 L255 140 L265 185 Z"');
+    o += rg("ellipse", 'cx="140" cy="140" rx="85" ry="55"');
+    o += rg("path", 'd="M120 88 Q150 50 185 95 Z"') + rg("path", 'd="M125 190 Q150 225 175 188 Z"');
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) o += rg("circle", 'cx="' + (125 + i * 26) + '" cy="' + (118 + j * 22) + '" r="10"');
+    o += rg("circle", 'cx="85" cy="125" r="13"') + rg("circle", 'cx="82" cy="123" r="5"');
+    [[40, 90, 9], [55, 60, 6], [30, 40, 11], [240, 40, 8]].forEach(function (c) { o += rg("circle", 'cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '"'); });
+    return o + "</svg>";
+  },
+  seaside: function () {
+    var o = '<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">' + rg("rect", 'x="0" y="0" width="300" height="160"') + rg("circle", 'cx="235" cy="55" r="28"');
+    o += rg("rect", 'x="0" y="160" width="300" height="80"') + rg("path", 'd="M0 185 Q25 175 50 185 T100 185 T150 185 T200 185 T250 185 T300 185 L300 200 L0 200 Z"');
+    o += rg("path", 'd="M0 240 Q150 215 300 240 L300 300 L0 300 Z"');
+    o += rg("path", 'd="M150 175 L215 175 L205 190 L160 190 Z"') + rg("path", 'd="M182 172 L182 115 L212 170 Z"') + rg("path", 'd="M178 172 L178 125 L155 170 Z"');
+    o += rg("rect", 'x="30" y="95" width="80" height="65"') + rg("path", 'd="M22 98 L70 60 L118 98 Z"') + rg("rect", 'x="60" y="122" width="20" height="38"') + rg("rect", 'x="38" y="108" width="16" height="16"') + rg("rect", 'x="88" y="108" width="16" height="16"');
+    o += rg("circle", 'cx="60" cy="40" r="12"') + rg("circle", 'cx="78" cy="36" r="14"') + rg("circle", 'cx="95" cy="42" r="11"');
+    o += rg("path", 'd="M200 265 L215 250 L230 265 L215 280 Z"') + rg("circle", 'cx="60" cy="270" r="9"');
+    return o + "</svg>";
+  }
+};
 
 boot();
 </script>

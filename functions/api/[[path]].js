@@ -13,6 +13,9 @@ var AvliCore = (function () {
     "CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, post_id TEXT, member_id TEXT, reason TEXT, created INTEGER, UNIQUE(post_id, member_id))",
     "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)",
     "CREATE TABLE IF NOT EXISTS tr(k TEXT PRIMARY KEY, v TEXT)",
+    "CREATE TABLE IF NOT EXISTS plants(member_id TEXT PRIMARY KEY, type TEXT, color TEXT, stage INTEGER DEFAULT 0, planted INTEGER, last_water INTEGER DEFAULT 0, last_day TEXT DEFAULT '', water_count INTEGER DEFAULT 0, wish TEXT DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS waterings(member_id TEXT, by_id TEXT, day TEXT, created INTEGER, PRIMARY KEY(member_id, by_id, day))",
+    "CREATE TABLE IF NOT EXISTS kind(id TEXT PRIMARY KEY, from_id TEXT, to_id TEXT, body TEXT, created INTEGER, seen INTEGER DEFAULT 0, reported INTEGER DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS i_posts ON posts(section, created)",
     "CREATE INDEX IF NOT EXISTS i_posts_c ON posts(country, section, created)",
     "CREATE INDEX IF NOT EXISTS i_photos ON photos(post_id)",
@@ -41,6 +44,7 @@ var AvliCore = (function () {
     for (var i = 0; i < s.length; i++) { h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619); h2 = Math.imul(h2 ^ s.charCodeAt(i), 2246822519); }
     return "x" + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
   }
+  function dayKey(t) { return new Date(t + 2 * 3600000).toISOString().slice(0, 10); }
   function cc(v, dflt) { v = String(v || "").toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (dflt || "CY"); }
   function str(v, max) { v = (v == null ? "" : String(v)).replace(/\u0000/g, "").trim(); return v.length > max ? v.slice(0, max) : v; }
   function ytId(u) {
@@ -74,7 +78,9 @@ var AvliCore = (function () {
       q(db, "DELETE FROM posts WHERE expires < ?", [now]),
       q(db, "DELETE FROM messages WHERE created < ?", [now - LIFE]),
       q(db, "DELETE FROM requests WHERE status != 'pending' AND created < ?", [now - LIFE]),
-      q(db, "DELETE FROM meta WHERE k LIKE 'ipj:%' AND k NOT LIKE ?", ["%" + new Date(now).toISOString().slice(0, 10)])
+      q(db, "DELETE FROM meta WHERE k LIKE 'ipj:%' AND k NOT LIKE ?", ["%" + new Date(now).toISOString().slice(0, 10)]),
+      q(db, "DELETE FROM waterings WHERE created < ?", [now - 7 * DAY]),
+      q(db, "DELETE FROM kind WHERE created < ?", [now - LIFE])
     ]);
   }
   var ADMIN = "";
@@ -226,12 +232,70 @@ var AvliCore = (function () {
       var unread = await first(db, "SELECT COUNT(*) n FROM messages WHERE to_id=? AND seen=0", [me.id]);
       var expiring = await all(db, "SELECT id, title, body, section, expires FROM posts WHERE member_id=? AND expires < ? ORDER BY expires", [me.id, now + 3 * DAY]);
       var out = pubMe(me); out.unread = unread.n; out.expiring = expiring;
+      var ku = await first(db, "SELECT COUNT(*) n FROM kind WHERE to_id=? AND seen=0 AND reported=0", [me.id]); out.kind_unread = ku.n;
+      var mp2 = await first(db, "SELECT last_day FROM plants WHERE member_id=?", [me.id]);
+      out.plant = mp2 ? (mp2.last_day === dayKey(now) ? "ok" : "thirsty") : "none";
       if (me.is_admin) {
         var pr2 = await first(db, "SELECT COUNT(*) n FROM requests WHERE status='pending'");
         var rp = await first(db, "SELECT COUNT(DISTINCT post_id) n FROM reports");
-        out.admin_todo = pr2.n + rp.n;
+        var rk = await first(db, "SELECT COUNT(*) n FROM kind WHERE reported=1");
+        out.admin_todo = pr2.n + rp.n + rk.n;
       }
       return out;
+    }
+    // ----- ο κήπος της παρέας -----
+    if (path === "garden") {
+      var today = dayKey(now), yest = dayKey(now - DAY);
+      var plants = await all(db, "SELECT p.member_id, p.type, p.color, p.stage, p.planted, p.last_day, p.water_count, p.wish, m.name, m.country FROM plants p JOIN members m ON m.id=p.member_id WHERE m.banned=0 ORDER BY p.last_water DESC LIMIT 300");
+      var wt = await all(db, "SELECT w.member_id, w.by_id, m.name FROM waterings w JOIN members m ON m.id=w.by_id WHERE w.day=?", [today]);
+      plants.forEach(function (pl) {
+        var ws = wt.filter(function (w) { return w.member_id === pl.member_id; });
+        pl.today = ws.length; pl.by_me = ws.some(function (w) { return w.by_id === me.id; });
+        pl.thirsty = pl.last_day !== today && pl.last_day !== yest;
+        pl.mine = pl.member_id === me.id;
+        if (pl.mine) pl.who = ws.filter(function (w) { return w.by_id !== me.id; }).map(function (w) { return w.name; });
+      });
+      return { plants: plants, today: today };
+    }
+    if (path === "plant" && method === "POST") {
+      var TYPES = ["sunflower", "rose", "tulip", "daisy", "lavender", "poppy", "jasmine", "olive"];
+      var ty = TYPES.indexOf(body.type) >= 0 ? body.type : "sunflower";
+      var col = /^#[0-9a-fA-F]{6}$/.test(body.color || "") ? body.color : "";
+      var ex2 = await first(db, "SELECT * FROM plants WHERE member_id=?", [me.id]);
+      if (!ex2) await run(db, "INSERT INTO plants(member_id,type,color,stage,planted,wish) VALUES(?,?,?,0,?,?)", [me.id, ty, col, now, str(body.wish, 80)]);
+      else if (body.replant) await run(db, "UPDATE plants SET type=?, color=?, stage=0, planted=?, last_day='', last_water=0, water_count=0, wish=? WHERE member_id=?", [ty, col, now, str(body.wish, 80), me.id]);
+      else await run(db, "UPDATE plants SET color=?, wish=? WHERE member_id=?", [col || ex2.color, str(body.wish, 80), me.id]);
+      return { ok: true };
+    }
+    if (path === "water" && method === "POST") {
+      var owner = str(body.id, 20) || me.id, tday = dayKey(now);
+      var pl2 = await first(db, "SELECT * FROM plants WHERE member_id=?", [owner]);
+      if (!pl2) throw E(404, "Το φυτό δεν βρέθηκε.");
+      var done = await first(db, "SELECT 1 x FROM waterings WHERE member_id=? AND by_id=? AND day=?", [owner, me.id, tday]);
+      if (done) return { ok: true, already: true };
+      await run(db, "INSERT INTO waterings(member_id,by_id,day,created) VALUES(?,?,?,?)", [owner, me.id, tday, now]);
+      var grow = pl2.last_day !== tday;
+      await run(db, "UPDATE plants SET stage=?, last_day=?, last_water=?, water_count=water_count+1 WHERE member_id=?", [grow ? Math.min(12, pl2.stage + 1) : pl2.stage, tday, now, owner]);
+      return { ok: true, grew: grow && pl2.stage < 12 };
+    }
+    // ----- ένας καλός λόγος -----
+    if (path === "kind" && method === "POST") {
+      var kb = str(body.body, 300); if (kb.length < 2) throw E(400, "Γράψε έναν καλό λόγο.");
+      var kc = await first(db, "SELECT COUNT(*) n FROM kind WHERE from_id=? AND created > ?", [me.id, now - DAY]);
+      if (kc.n >= 5) throw E(429, "Σήμερα έστειλες ήδη 5 καλούς λόγους. Αύριο πάλι! 🌸");
+      var to2 = await first(db, "SELECT id FROM members WHERE id != ? AND banned=0 ORDER BY RANDOM() LIMIT 1", [me.id]);
+      if (!to2) throw E(400, "Δεν υπάρχουν ακόμη άλλα μέλη. Κάλεσε έναν φίλο! 🌻");
+      await run(db, "INSERT INTO kind(id,from_id,to_id,body,created) VALUES(?,?,?,?,?)", [rnd(12), me.id, to2.id, kb, now]);
+      return { ok: true };
+    }
+    if (path === "kind-inbox") {
+      var kl = await all(db, "SELECT id, body, created, seen FROM kind WHERE to_id=? AND reported=0 ORDER BY created DESC LIMIT 50", [me.id]);
+      await run(db, "UPDATE kind SET seen=1 WHERE to_id=?", [me.id]);
+      var ks = await first(db, "SELECT COUNT(*) n FROM kind WHERE from_id=?", [me.id]);
+      return { words: kl, sent: ks.n };
+    }
+    if (path === "kind-report" && method === "POST") {
+      await run(db, "UPDATE kind SET reported=1 WHERE id=? AND to_id=?", [str(body.id, 20), me.id]); return { ok: true };
     }
     if (path === "cats") {
       return { cats: (await all(db, "SELECT DISTINCT category FROM posts WHERE section='market' AND country=? AND category != '' ORDER BY category", [cc(query.country)])).map(function (r) { return r.category; }) };
@@ -386,6 +450,7 @@ var AvliCore = (function () {
           requests: await all(db, "SELECT id, name, contact, message, created FROM requests WHERE status='pending' ORDER BY created"),
           reports: await all(db, "SELECT p.id, p.title, p.body, p.hidden, m.name author, COUNT(r.id) n, GROUP_CONCAT(r.reason, ' | ') reasons FROM reports r JOIN posts p ON p.id=r.post_id JOIN members m ON m.id=p.member_id GROUP BY p.id ORDER BY n DESC"),
           open: !(await first(db, "SELECT v FROM meta WHERE k='open' AND v='0'")),
+          kind: await all(db, "SELECT k.id, k.body, k.created, k.from_id, m.name from_name FROM kind k JOIN members m ON m.id=k.from_id WHERE k.reported=1 ORDER BY k.created DESC"),
           members: await all(db, "SELECT a.id, a.name, a.area, a.country, a.is_admin, a.banned, a.invites_left, a.created, b.name invited_by_name, (SELECT COUNT(*) FROM posts WHERE member_id=a.id) posts FROM members a LEFT JOIN members b ON b.id=a.invited_by ORDER BY a.created")
         };
       }
@@ -398,6 +463,8 @@ var AvliCore = (function () {
         return { code: ac };
       }
       if (path === "admin/open") { await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('open',?)", [body.on ? "1" : "0"]); return { ok: true }; }
+      if (path === "admin/kind-del") { await run(db, "DELETE FROM kind WHERE id=?", [target]); return { ok: true }; }
+      if (path === "admin/kind-ok") { await run(db, "UPDATE kind SET reported=0 WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/reject") { await run(db, "UPDATE requests SET status='rejected' WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/keep") { await db.batch([q(db, "DELETE FROM reports WHERE post_id=?", [target]), q(db, "UPDATE posts SET hidden=0 WHERE id=?", [target])]); return { ok: true }; }
       if (target === me.id) throw E(400, "Δεν γίνεται για τον εαυτό σου.");
