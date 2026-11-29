@@ -552,7 +552,8 @@ var AvliCore = (function () {
       var section = body.section === "market" ? "market" : "avli";
       var kind = str(body.kind, 30);
       var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
-      if (okKinds.indexOf(kind) < 0) kind = section === "market" ? "Πουλάω" : "Σκέψη";
+      if (!kind) kind = section === "market" ? "Πουλάω" : "Σκέψη";
+      if (okKinds.indexOf(kind) < 0 && bad(kind)) throw E(400, BADMSG);
       var cat = section === "market" ? (str(body.category, 40) || "Άλλα") : "";
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
@@ -684,7 +685,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "29-11-2026 08:31";
+var VERSION = "29-11-2026 09:58";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1291,7 +1292,9 @@ function renderNew() {
   var isM = d.section === "market", kinds = isM ? S.ping.market : S.ping.kinds;
   var labels = { "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι", "Σκέψη": "💭 Σκέψη", "Ποίημα": "📜 Ποίημα", "Ιστορία": "📖 Ιστορία", "Φωτογραφίες": "📷 Φωτογραφίες", "Βίντεο": "🎬 Βίντεο", "Συνταγή": "🍲 Συνταγή", "Άλλο": "✨ Άλλο" };
   var h = demoBanner() + '<div class="card"><h2 style="margin-top:0">' + (isM ? "🧺 Νέα αγγελία στο παζάρι της παρέας στην αυλή μας" : "🏡 Νέα ανάρτηση") + '</h2>' +
-    '<label>Είδος</label><div class="chips">' + kinds.map(function (k) { return '<button class="chip ' + (d.kind === k ? "on" : "") + '" onclick="saveDraft();S.draft.kind=\'' + k + '\';renderNew()">' + labels[k] + '</button>'; }).join("") + '</div>';
+    '<label>Είδος</label><div class="chips">' + kinds.map(function (k) { return '<button class="chip ' + (d.kind === k && !d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.kind=\'' + k + '\';S.draft.ownKind=false;renderNew()">' + labels[k] + '</button>'; }).join("") +
+    '<button class="chip ' + (d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.ownKind=true;renderNew()">✏️ Κάτι άλλο</button></div>' +
+    (d.ownKind ? '<input type="text" id="downkind" maxlength="30" placeholder="' + (isM ? "π.χ. Ανταλλάζω, Νοικιάζω, Δανείζω" : "π.χ. Ανέκδοτο, Ευχή, Ανάμνηση") + '" value="' + esc(d.ownKindText || "") + '" style="margin-top:6px">' : "");
   if (isM) {
     var ownCat = d.category && S.ping.cats.indexOf(d.category) < 0;
     h += '<label>Κατηγορία</label><select id="dcat" onchange="document.getElementById(\'dcatown\').style.display=this.value===\'__o\'?\'block\':\'none\'">' + S.ping.cats.map(function (c) { return '<option ' + (d.category === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") +
@@ -1319,6 +1322,7 @@ function renderNew() {
 }
 function saveDraft() {
   var d = S.draft; if (!d) return;
+  var ok = document.getElementById("downkind"); if (ok) d.ownKindText = ok.value;
   ["title", "body", "price", "area"].forEach(function (k) { var el = document.getElementById("d" + k); if (el) d[k] = el.value; });
   var asel = document.getElementById("dareasel"); if (asel && asel.value !== "__o") d.area = asel.value;
   var c = document.getElementById("dcat"); if (c) d.category = c.value === "__o" ? document.getElementById("dcatown").value.trim() : c.value;
@@ -1335,7 +1339,8 @@ async function publish() {
   if (d.youtube && !AvliCore.ytId(d.youtube)) return toast("Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
   b.disabled = true; b.textContent = "Ανεβαίνει…";
   try {
-    d.country = curCountry(); var pr = await api("post", { body: d });
+    d.country = curCountry(); var body = Object.assign({}, d); if (d.ownKind) { if (!(d.ownKindText || "").trim()) { b.disabled = false; b.textContent = "Δημοσίευση"; return toast("Γράψε το είδος, π.χ. Ανταλλάζω"); } body.kind = d.ownKindText.trim(); }
+    var pr = await api("post", { body: body });
     var sec = d.section; S.draft = null; if (pr.pending) modal('<div style="text-align:center"><div style="font-size:3em">🌼</div><h3>Ευχαριστούμε!</h3><p>Η ανάρτησή σου θα φανεί σε όλους μόλις την εγκρίνει ο διαχειριστής. Στα πρώτα βήματα στην Αυλή, οι φωτογραφίες και τα βίντεο περνούν από μια σύντομη ματιά.</p><button class="btn big olive" onclick="closeModal()">Εντάξει</button></div>'); else toast("Δημοσιεύτηκε! 🌻"); S.filters.avli = ""; S.filters.market = ""; S.filters.cat = ""; S.filters.search = ""; go(sec);
   } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Δημοσίευση"; }
 }
@@ -1917,7 +1922,7 @@ var RELAX_PAGES = {
       '<label>Ήχος</label><div class="chips" style="justify-content:center">' + [["", "🔇 Χωρίς"], ["waves", "🌊 Κύματα"], ["rain", "🌧️ Βροχή"], ["birds", "🐦 Πουλιά"]].map(function (o) { return '<button class="chip ' + (snd === o[0] ? "on" : "") + '" onclick="S.brSnd=\'' + o[0] + '\';RELAX_PAGES.breath()">' + o[1] + '</button>'; }).join("") + '</div>' +
       '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:14px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
       '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα.</p></div>' +
-      '<details class="card" open style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Γιατί ηρεμεί; Τι λένε οι ειδικοί</summary>' +
+      '<details class="card" id="bexpl" style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Γιατί ηρεμεί; Τι λένε οι ειδικοί</summary>' +
       '<p>Όταν αναπνέουμε <b>αργά, περίπου 5–6 ανάσες το λεπτό</b>, και αφήνουμε την <b>εκπνοή να κρατά περισσότερο</b> από την εισπνοή, ενεργοποιείται το «παρασυμπαθητικό» νευρικό σύστημα, το σύστημα της ξεκούρασης του οργανισμού, κυρίως μέσω του πνευμονογαστρικού νεύρου.</p>' +
       '<p>Οι μελέτες δείχνουν ότι η αργή αναπνοή:</p><ul style="padding-left:22px"><li>χαμηλώνει τους παλμούς της καρδιάς</li><li>αυξάνει τη «μεταβλητότητα του καρδιακού ρυθμού», ένδειξη καλής ισορροπίας του νευρικού συστήματος</li><li>μειώνει το άγχος και τον θυμό και φέρνει αίσθημα ηρεμίας και καθαρότητας</li></ul>' +
       '<p class="hint">Πηγές: Zaccaro και συνεργάτες, «How Breath-Control Can Change Your Life», Frontiers in Human Neuroscience, 2018 (συστηματική ανασκόπηση) · Russo και συνεργάτες, «The physiological effects of slow breathing in the healthy human», Breathe, 2017.</p>' +
@@ -2015,14 +2020,14 @@ var breathRun = null;
 function startBreath() {
   var dur = (S.brDur || 3) * 60, snd = S.brSnd == null ? "waves" : S.brSnd, end = Date.now() + dur * 1000;
   actx(); if (snd) startSound(snd, 0.45);
-  document.getElementById("bctl").style.display = "none";
+  document.getElementById("bctl").style.display = "none"; var ex = document.getElementById("bexpl"); if (ex) ex.style.display = "none"; var ht = document.querySelector("#bctl + .hint"); if (ht) ht.style.display = "none";
   var bc = document.getElementById("bc"), bt = document.getElementById("bt"), bl = document.getElementById("bleft");
   function phase(name, ms, scale) { if (!bc.isConnected) return; bt.textContent = T(name); bc.style.transitionDuration = ms + "ms"; bc.style.transform = "scale(" + scale + ")"; }
   function cycle() {
     if (!bc.isConnected) return;
     var rem = Math.max(0, Math.round((end - Date.now()) / 1000));
     bl.textContent = T("Απομένουν") + " " + Math.floor(rem / 60) + ":" + ("0" + rem % 60).slice(-2);
-    if (Date.now() >= end) { stopAllSounds(); chime(); bt.textContent = T("Μπράβο 🌿"); bc.style.transform = "scale(1.15)"; bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>'; rxLater(function () { if (document.getElementById("bctl")) document.getElementById("bctl").style.display = "block"; }, 2500); return; }
+    if (Date.now() >= end) { stopAllSounds(); chime(); bt.textContent = T("Μπράβο 🌿"); bc.style.transform = "scale(1.15)"; bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>'; rxLater(function () { if (document.getElementById("bctl")) document.getElementById("bctl").style.display = "block"; var ex2 = document.getElementById("bexpl"); if (ex2) ex2.style.display = "block"; var ht2 = document.querySelector("#bctl + .hint"); if (ht2) ht2.style.display = "block"; }, 2500); return; }
     phase("Εισπνοή…", 4000, 1.6);
     rxLater(function () { phase("Κράτα…", 2000, 1.6); }, 4000);
     rxLater(function () { phase("Εκπνοή…", 6000, 1); }, 6000);

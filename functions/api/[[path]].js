@@ -363,7 +363,8 @@ var AvliCore = (function () {
       var section = body.section === "market" ? "market" : "avli";
       var kind = str(body.kind, 30);
       var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
-      if (okKinds.indexOf(kind) < 0) kind = section === "market" ? "Πουλάω" : "Σκέψη";
+      if (!kind) kind = section === "market" ? "Πουλάω" : "Σκέψη";
+      if (okKinds.indexOf(kind) < 0 && bad(kind)) throw E(400, BADMSG);
       var cat = section === "market" ? (str(body.category, 40) || "Άλλα") : "";
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
