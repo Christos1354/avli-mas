@@ -544,7 +544,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "28-11-2026 19:34";
+var VERSION = "29-11-2026 07:41";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1265,23 +1265,24 @@ async function saveProfile() {
   try { await api("profile", { body: { name: document.getElementById("pname").value, area: document.getElementById("parea").value, about: document.getElementById("pabout").value, country: document.getElementById("pcountry").value } }); await refreshMe(); S.country = S.me.country; store("avli_country", S.me.country); toast("Αποθηκεύτηκε ✔"); drawNav(); } catch (e) { toast(e.message); }
 }
 function inviteLink(code) { return S.mode === "demo" ? "(ο σύνδεσμος θα υπάρχει όταν η Αυλή ανέβει στο διαδίκτυο)" : location.origin + location.pathname + "#invite=" + code; }
-function inviteText(code) { return T("🌻 Σε προσκαλώ στην «Αυλή μας», μια ζεστή παρέα φίλων για να μοιραζόμαστε σκέψεις, φωτογραφίες και ανταλλαγές.") + "\n\n" + T("Πάτησε εδώ για να μπεις:") + "\n" + inviteLink(code) + "\n\n(" + T("κωδικός πρόσκλησης") + ": " + code + ")\n— " + S.me.name; }
+function inviteText(code) { return T("🌻 Σε προσκαλώ στην «Αυλή μας», μια ζεστή παρέα φίλων για να μοιραζόμαστε σκέψεις, φωτογραφίες και ανταλλαγές.") + "\n\n" + T("Πάτησε εδώ για να μπεις:") + "\n" + inviteLink(code) + "\n\n— " + S.me.name; }
 async function newInvite() {
   try {
     var r = await api("invite", { body: {} }); await refreshMe();
     modal('<div class="invite" style="border-radius:18px;padding:16px;margin:-4px"><div class="bigic">💌</div><h2 style="margin:6px 0;color:var(--terra)">Η πρόσκλησή σου είναι έτοιμη!</h2>' +
       '<p>Στείλ\' τη σε έναν άνθρωπο που αγαπάς ή εμπιστεύεσαι. Θα λάβει ένα μήνυμα με σύνδεσμο· πατώντας τον, μπαίνει στην Αυλή.</p>' +
       '<button class="btn big olive" onclick="shareText(\'Η Αυλή μας\', inviteText(\'' + r.code + '\'))">📤 Στείλε την πρόσκληση</button>' +
-      '<p class="hint">Με Viber, WhatsApp, μήνυμα ή email. Ισχύει για ένα άτομο.<br>Κωδικός πρόσκλησης, αν χρειαστεί: <b data-u>' + r.code + '</b></p></div>' +
+      '<p class="hint">Με Viber, WhatsApp, μήνυμα ή email.</p></div>' +
       '<button class="btn big ghost" onclick="closeModal();renderMe()">Κλείσιμο</button>');
   } catch (e) { toast(e.message); }
 }
 async function loadInvites() {
   try {
-    var r = await api("invites"), box = document.getElementById("invlist"); if (!box || !r.invites.length) return;
-    box.innerHTML = '<hr>' + r.invites.map(function (i) {
-      return '<div class="row" style="justify-content:space-between;margin:6px 0"><span style="font-family:monospace;font-weight:800">' + i.code + '</span>' +
-        (i.used ? '<span class="hint">✔ ' + esc(i.used_name || "χρησιμοποιήθηκε") + '</span>' : '<button class="btn small ghost" onclick="shareText(\'Η Αυλή μας\', inviteText(\'' + i.code + '\'))">📤 Στείλε</button>') + '</div>';
+    var r = await api("invites"), box = document.getElementById("invlist"); if (!box) return;
+    var came = r.invites.filter(function (i) { return i.used; });
+    if (!came.length) return;
+    box.innerHTML = '<hr><p style="margin:6px 0"><b>Ήρθαν με δική σου πρόσκληση:</b></p>' + came.map(function (i) {
+      return '<div style="margin:4px 0">🌻 <span data-u>' + esc(i.used_name || "") + '</span></div>';
     }).join("");
   } catch (e) { }
 }
