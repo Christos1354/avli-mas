@@ -202,7 +202,7 @@ var AvliCore = (function () {
     "CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, post_id TEXT, member_id TEXT, reason TEXT, created INTEGER, UNIQUE(post_id, member_id))",
     "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)",
     "CREATE TABLE IF NOT EXISTS tr(k TEXT PRIMARY KEY, v TEXT)",
-    "CREATE TABLE IF NOT EXISTS plants(member_id TEXT PRIMARY KEY, type TEXT, color TEXT, stage INTEGER DEFAULT 0, planted INTEGER, last_water INTEGER DEFAULT 0, last_day TEXT DEFAULT '', water_count INTEGER DEFAULT 0, wish TEXT DEFAULT '')",
+    "CREATE TABLE IF NOT EXISTS plants(member_id TEXT PRIMARY KEY, type TEXT, pname TEXT DEFAULT '', color TEXT, stage INTEGER DEFAULT 0, planted INTEGER, last_water INTEGER DEFAULT 0, last_day TEXT DEFAULT '', water_count INTEGER DEFAULT 0, wish TEXT DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS waterings(member_id TEXT, by_id TEXT, day TEXT, created INTEGER, PRIMARY KEY(member_id, by_id, day))",
     "CREATE TABLE IF NOT EXISTS kind(id TEXT PRIMARY KEY, from_id TEXT, to_id TEXT, body TEXT, created INTEGER, seen INTEGER DEFAULT 0, reported INTEGER DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS i_posts ON posts(section, created)",
@@ -234,6 +234,13 @@ var AvliCore = (function () {
     return "x" + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
   }
   function dayKey(t) { return new Date(t + 2 * 3600000).toISOString().slice(0, 10); }
+  var E_ = "(?![α-ωa-z])", S_ = "(?:^|[^α-ωa-z])";
+  var BADRE = new RegExp("(" + [
+    "γαμ(?:ω|ησ|ιε|ημεν|ιολ|ιοτ|ατε|ιοσ|ηθ)", "μαλακ(?:ασ|ισμ|ιεσ|ια|ιων)" + E_, "πουτ(?:αν|σ)", "πουστ", "αρχιδ", "ψωλ", "μουν(?:ι|ια|ο|αρ)", "σκατ(?:α|ο|ε|ι)", "καριολ", "τσουλ(?:α|εσ)" + E_, "κωλοπ", "πορνο",
+    S_ + "sex", "porn", "fuck", "shit", "cunt", S_ + "dicks?" + E_, "pussy", "nude", S_ + "xxx", "bitch", "whore", "slut", "malak", "gamw", "gamo", "gamh", "poutan", "pousti", "arxid", "mouni", "kariol"
+  ].join("|") + ")");
+  function bad() { var t = Array.prototype.join.call(arguments, " ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ς/g, "σ"); return BADRE.test(t); }
+  var BADMSG = "Υπάρχουν λέξεις που δεν ταιριάζουν στην Αυλή. Γράψ' το λίγο διαφορετικά, με καλοσύνη 🌸";
   function cc(v, dflt) { v = String(v || "").toUpperCase(); return /^[A-Z]{2}$/.test(v) ? v : (dflt || "CY"); }
   function str(v, max) { v = (v == null ? "" : String(v)).replace(/\u0000/g, "").trim(); return v.length > max ? v.slice(0, max) : v; }
   function ytId(u) {
@@ -248,7 +255,7 @@ var AvliCore = (function () {
 
   async function init(db) {
     if (ready) return;
-    var cols = ["ALTER TABLE members ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE posts ADD COLUMN country TEXT DEFAULT 'CY'"];
+    var cols = ["ALTER TABLE members ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE posts ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE plants ADD COLUMN pname TEXT DEFAULT ''"];
     try { await db.batch(SCHEMA.slice(0, 11).map(function (s) { return db.prepare(s); })); } catch (e) { }
     for (var i = 0; i < cols.length; i++) { try { await db.prepare(cols[i]).run(); } catch (e) { } }
     await db.batch(SCHEMA.map(function (s) { return db.prepare(s); }));
@@ -338,6 +345,7 @@ var AvliCore = (function () {
       var code = str(body.code, 20).toUpperCase();
       var nm2 = str(body.name, 40);
       if (nm2.length < 2) throw E(400, "Γράψε το όνομά σου.");
+      if (bad(nm2)) throw E(400, BADMSG);
       if (!body.accept) throw E(400, "Χρειάζεται να αποδεχτείς τους κανόνες της Αυλής.");
       var inv = code ? await first(db, "SELECT * FROM invites WHERE code=?", [code]) : null;
       if (inv && inv.used_by) inv = null;
@@ -428,31 +436,34 @@ var AvliCore = (function () {
         var pr2 = await first(db, "SELECT COUNT(*) n FROM requests WHERE status='pending'");
         var rp = await first(db, "SELECT COUNT(DISTINCT post_id) n FROM reports");
         var rk = await first(db, "SELECT COUNT(*) n FROM kind WHERE reported=1");
-        out.admin_todo = pr2.n + rp.n + rk.n;
+        var pp = await first(db, "SELECT COUNT(*) n FROM posts WHERE hidden=2");
+        out.admin_todo = pr2.n + rp.n + rk.n + pp.n;
       }
       return out;
     }
     // ----- ο κήπος της παρέας -----
     if (path === "garden") {
       var today = dayKey(now), yest = dayKey(now - DAY);
-      var plants = await all(db, "SELECT p.member_id, p.type, p.color, p.stage, p.planted, p.last_day, p.water_count, p.wish, m.name, m.country FROM plants p JOIN members m ON m.id=p.member_id WHERE m.banned=0 ORDER BY p.last_water DESC LIMIT 300");
+      var plants = await all(db, "SELECT p.member_id, p.type, p.pname, p.color, p.stage, p.planted, p.last_day, p.water_count, p.wish, m.name, m.country FROM plants p JOIN members m ON m.id=p.member_id WHERE m.banned=0 ORDER BY p.last_water DESC LIMIT 300");
       var wt = await all(db, "SELECT w.member_id, w.by_id, m.name FROM waterings w JOIN members m ON m.id=w.by_id WHERE w.day=?", [today]);
       plants.forEach(function (pl) {
         var ws = wt.filter(function (w) { return w.member_id === pl.member_id; });
         pl.today = ws.length; pl.by_me = ws.some(function (w) { return w.by_id === me.id; });
-        pl.thirsty = pl.last_day !== today && pl.last_day !== yest;
+        var ld = pl.last_day || dayKey(pl.planted); pl.thirsty = ld !== today && ld !== yest;
         pl.mine = pl.member_id === me.id;
         if (pl.mine) pl.who = ws.filter(function (w) { return w.by_id !== me.id; }).map(function (w) { return w.name; });
       });
       return { plants: plants, today: today };
     }
     if (path === "plant" && method === "POST") {
-      var TYPES = ["sunflower", "rose", "tulip", "daisy", "lavender", "poppy", "jasmine", "olive"];
-      var ty = TYPES.indexOf(body.type) >= 0 ? body.type : "sunflower";
+      var TYPES = ["sunflower", "rose", "tulip", "daisy", "lavender", "poppy", "jasmine", "olive", "custom"];
+      var ty = TYPES.indexOf(body.type) >= 0 ? body.type : "sunflower", pn = ty === "custom" ? str(body.pname, 30) : "";
+      if (ty === "custom" && pn.length < 2) throw E(400, "Γράψε το όνομα του λουλουδιού σου.");
+      if (bad(pn, body.wish)) throw E(400, BADMSG);
       var col = /^#[0-9a-fA-F]{6}$/.test(body.color || "") ? body.color : "";
       var ex2 = await first(db, "SELECT * FROM plants WHERE member_id=?", [me.id]);
-      if (!ex2) await run(db, "INSERT INTO plants(member_id,type,color,stage,planted,wish) VALUES(?,?,?,0,?,?)", [me.id, ty, col, now, str(body.wish, 80)]);
-      else if (body.replant) await run(db, "UPDATE plants SET type=?, color=?, stage=0, planted=?, last_day='', last_water=0, water_count=0, wish=? WHERE member_id=?", [ty, col, now, str(body.wish, 80), me.id]);
+      if (!ex2) await run(db, "INSERT INTO plants(member_id,type,pname,color,stage,planted,wish) VALUES(?,?,?,?,0,?,?)", [me.id, ty, pn, col, now, str(body.wish, 80)]);
+      else if (body.replant) await run(db, "UPDATE plants SET type=?, pname=?, color=?, stage=0, planted=?, last_day='', last_water=0, water_count=0, wish=? WHERE member_id=?", [ty, pn, col, now, str(body.wish, 80), me.id]);
       else await run(db, "UPDATE plants SET color=?, wish=? WHERE member_id=?", [col || ex2.color, str(body.wish, 80), me.id]);
       return { ok: true };
     }
@@ -469,7 +480,7 @@ var AvliCore = (function () {
     }
     // ----- ένας καλός λόγος -----
     if (path === "kind" && method === "POST") {
-      var kb = str(body.body, 300); if (kb.length < 2) throw E(400, "Γράψε έναν καλό λόγο.");
+      var kb = str(body.body, 300); if (kb.length < 2) throw E(400, "Γράψε έναν καλό λόγο."); if (bad(kb)) throw E(400, BADMSG);
       var kc = await first(db, "SELECT COUNT(*) n FROM kind WHERE from_id=? AND created > ?", [me.id, now - DAY]);
       if (kc.n >= 5) throw E(429, "Σήμερα έστειλες ήδη 5 καλούς λόγους. Αύριο πάλι! 🌸");
       var to2 = await first(db, "SELECT id FROM members WHERE id != ? AND banned=0 ORDER BY RANDOM() LIMIT 1", [me.id]);
@@ -502,7 +513,7 @@ var AvliCore = (function () {
       return { ok: true };
     }
     if (path === "profile" && method === "POST") {
-      var pn = str(body.name, 40); if (pn.length < 2) throw E(400, "Το όνομα είναι πολύ μικρό.");
+      var pn = str(body.name, 40); if (pn.length < 2) throw E(400, "Το όνομα είναι πολύ μικρό."); if (bad(pn, body.about)) throw E(400, BADMSG);
       await run(db, "UPDATE members SET name=?, area=?, about=?, country=? WHERE id=?", [pn, str(body.area, 60), str(body.about, 300), cc(body.country, me.country), me.id]);
       return { ok: true };
     }
@@ -553,12 +564,12 @@ var AvliCore = (function () {
       }
       if (!title && !text && !photos.length && !yt) throw E(400, "Η ανάρτηση είναι άδεια.");
       if (section === "market" && !title) throw E(400, "Γράψε τίτλο για την αγγελία.");
-      var pid = rnd(12);
+      var pid = rnd(12), pending = !!(!me.is_admin && (bad(title, text, body.price, body.area) || ((photos.length || yt) && now - me.created < 7 * DAY)));
       var stmts = [q(db, "INSERT INTO posts(id,member_id,section,kind,category,title,body,price,area,youtube,created,expires,country) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [pid, me.id, section, kind, cat, title, text, kind === "Χαρίζω" ? "Δωρεάν" : str(body.price, 40), str(body.area, 60), yt || "", now, now + LIFE, cc(body.country, me.country)])];
+        [pid, me.id, section, kind, cat, title, text, kind === "Χαρίζω" ? "Δωρεάν" : str(body.price, 40), str(body.area, 60), yt || "", now, now + LIFE, cc(body.country, me.country)]), q(db, "UPDATE posts SET hidden=? WHERE id=?", [pending ? 2 : 0, pid])];
       photos.forEach(function (d, i) { stmts.push(q(db, "INSERT INTO photos(id,post_id,pos,data) VALUES(?,?,?,?)", [rnd(14), pid, i, d])); });
       await db.batch(stmts);
-      return { id: pid };
+      return { id: pid, pending: pending };
     }
     var pidq = str(body.id || query.id, 20);
     async function getPost() { var p = await first(db, "SELECT * FROM posts WHERE id=?", [pidq]); if (!p) throw E(404, "Η ανάρτηση δεν υπάρχει πια."); return p; }
@@ -584,7 +595,7 @@ var AvliCore = (function () {
       return { comments: await all(db, "SELECT c.id, c.body, c.created, c.member_id, m.name author FROM comments c JOIN members m ON m.id=c.member_id WHERE c.post_id=? ORDER BY c.created", [pidq]) };
     }
     if (path === "comment" && method === "POST") {
-      await getPost(); var cb = str(body.body, 1000); if (!cb) throw E(400, "Το σχόλιο είναι άδειο.");
+      await getPost(); var cb = str(body.body, 1000); if (!cb) throw E(400, "Το σχόλιο είναι άδειο."); if (bad(cb)) throw E(400, BADMSG);
       await run(db, "INSERT INTO comments(id,post_id,member_id,body,created) VALUES(?,?,?,?,?)", [rnd(12), pidq, me.id, cb, now]); return { ok: true };
     }
     if (path === "uncomment" && method === "POST") {
@@ -624,7 +635,7 @@ var AvliCore = (function () {
     if (path === "message" && method === "POST") {
       var to = await first(db, "SELECT id FROM members WHERE id=? AND banned=0", [str(body.to, 20)]);
       if (!to || to.id === me.id) throw E(400, "Δεν βρέθηκε ο παραλήπτης.");
-      var mb = str(body.body, 2000); if (!mb) throw E(400, "Το μήνυμα είναι άδειο.");
+      var mb = str(body.body, 2000); if (!mb) throw E(400, "Το μήνυμα είναι άδειο."); if (bad(mb)) throw E(400, BADMSG);
       var sentToday = await first(db, "SELECT COUNT(*) n FROM messages WHERE from_id=? AND created > ?", [me.id, now - DAY]);
       if (sentToday.n >= 200) throw E(429, "Έστειλες πολλά μηνύματα σήμερα.");
       await run(db, "INSERT INTO messages(id,from_id,to_id,post_id,body,created) VALUES(?,?,?,?,?,?)", [rnd(12), me.id, to.id, str(body.post_id, 20) || null, mb, now]);
@@ -638,6 +649,7 @@ var AvliCore = (function () {
         return {
           requests: await all(db, "SELECT id, name, contact, message, created FROM requests WHERE status='pending' ORDER BY created"),
           reports: await all(db, "SELECT p.id, p.title, p.body, p.hidden, m.name author, COUNT(r.id) n, GROUP_CONCAT(r.reason, ' | ') reasons FROM reports r JOIN posts p ON p.id=r.post_id JOIN members m ON m.id=p.member_id GROUP BY p.id ORDER BY n DESC"),
+          pending: await decorate(db, await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE p.hidden=2 ORDER BY p.created"), me),
           open: !(await first(db, "SELECT v FROM meta WHERE k='open' AND v='0'")),
           kind: await all(db, "SELECT k.id, k.body, k.created, k.from_id, m.name from_name FROM kind k JOIN members m ON m.id=k.from_id WHERE k.reported=1 ORDER BY k.created DESC"),
           members: await all(db, "SELECT a.id, a.name, a.area, a.country, a.is_admin, a.banned, a.invites_left, a.created, b.name invited_by_name, (SELECT COUNT(*) FROM posts WHERE member_id=a.id) posts FROM members a LEFT JOIN members b ON b.id=a.invited_by ORDER BY a.created")
@@ -652,6 +664,7 @@ var AvliCore = (function () {
         return { code: ac };
       }
       if (path === "admin/open") { await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('open',?)", [body.on ? "1" : "0"]); return { ok: true }; }
+      if (path === "admin/approve-post") { await run(db, "UPDATE posts SET hidden=0 WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/kind-del") { await run(db, "DELETE FROM kind WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/kind-ok") { await run(db, "UPDATE kind SET reported=0 WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/reject") { await run(db, "UPDATE requests SET status='rejected' WHERE id=?", [target]); return { ok: true }; }
@@ -671,7 +684,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "29-11-2026 08:05";
+var VERSION = "29-11-2026 08:31";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1037,7 +1050,8 @@ function rulesHtml() {
     '<li>Διαφωνούμε με ευγένεια, ειδικά για πολιτικά και θρησκευτικά θέματα.</li>' +
     '<li>Μέλη από 16 ετών· μικρότερα μόνο μαζί με γονιό.</li>' +
     '<li>Οι συμβουλές υγείας από μέλη δεν αντικαθιστούν τον γιατρό.</li>' +
-    '<li>Ο διαχειριστής μπορεί να σβήσει ό,τι παραβαίνει τους κανόνες.</li></ol>' +
+    '<li>Ο διαχειριστής μπορεί να σβήσει ό,τι παραβαίνει τους κανόνες και να αποκλείσει όποιον δεν τους σέβεται.</li></ol>' +
+    '<p class="hint">🛡️ Για την ασφάλεια όλων: ένα φίλτρο σταματά τις άσχημες λέξεις, και οι φωτογραφίες και τα βίντεο των νέων μελών περνούν από τον διαχειριστή τις πρώτες 7 ημέρες.</p>' +
     '<p class="hint">Το όνομά σου και ό,τι ανεβάζεις φαίνονται μόνο στα μέλη. Μπορείς να σβήσεις ό,τι ανέβασες όποτε θέλεις.</p>';
 }
 function renderWelcome() {
@@ -1196,7 +1210,8 @@ function postHtml(p) {
   var h = '<div class="card" id="p_' + p.id + '">';
   h += '<div class="post-head">' + avatar(p.author, p.member_id) + '<div style="flex:1"><div class="who" data-u onclick="openMember(\'' + p.member_id + '\')">' + esc(p.author) + '</div><div class="when">' + ago(p.created) + (p.area ? " · 📍 " + esc(p.area) : "") + (p.country && p.country !== curCountry() ? " · " + esc(cfull(p.country)) : "") + '</div></div>' +
     '<span class="badge b-' + esc(p.kind) + '">' + esc(p.kind) + '</span></div>';
-  if (p.hidden) h += '<div class="expire" style="background:#FFD9D2">🚫 Κρυμμένη μέχρι να την ελέγξει ο διαχειριστής</div>';
+  if (p.hidden === 2) h += '<div class="expire" style="background:#FFF1B8">⏳ Περιμένει έγκριση από τον διαχειριστή</div>';
+  else if (p.hidden) h += '<div class="expire" style="background:#FFD9D2">🚫 Κρυμμένη μέχρι να την ελέγξει ο διαχειριστής</div>';
   if (isM && p.category) h += '<div class="hint">' + esc(p.category) + '</div>';
   if (p.title) h += '<div class="title" data-u>' + esc(p.title) + '</div>';
   if (isM && p.price) h += '<div class="price" data-u>' + esc(p.price) + '</div>';
@@ -1320,8 +1335,8 @@ async function publish() {
   if (d.youtube && !AvliCore.ytId(d.youtube)) return toast("Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
   b.disabled = true; b.textContent = "Ανεβαίνει…";
   try {
-    d.country = curCountry(); await api("post", { body: d });
-    var sec = d.section; S.draft = null; toast("Δημοσιεύτηκε! 🌻"); S.filters.avli = ""; S.filters.market = ""; S.filters.cat = ""; S.filters.search = ""; go(sec);
+    d.country = curCountry(); var pr = await api("post", { body: d });
+    var sec = d.section; S.draft = null; if (pr.pending) modal('<div style="text-align:center"><div style="font-size:3em">🌼</div><h3>Ευχαριστούμε!</h3><p>Η ανάρτησή σου θα φανεί σε όλους μόλις την εγκρίνει ο διαχειριστής. Στα πρώτα βήματα στην Αυλή, οι φωτογραφίες και τα βίντεο περνούν από μια σύντομη ματιά.</p><button class="btn big olive" onclick="closeModal()">Εντάξει</button></div>'); else toast("Δημοσιεύτηκε! 🌻"); S.filters.avli = ""; S.filters.market = ""; S.filters.cat = ""; S.filters.search = ""; go(sec);
   } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Δημοσίευση"; }
 }
 
@@ -1432,6 +1447,7 @@ async function renderAdmin() {
     var r = await api("admin");
     var h = '<div class="card"><h2 style="margin-top:0">🚪 Είσοδος νέων μελών</h2><p>' + (r.open ? "Τώρα η Αυλή είναι <b>ανοιχτή</b>: όποιος την ανοίγει, γράφει το όνομά του και μπαίνει." : "Τώρα η Αυλή δέχεται νέους <b>μόνο με πρόσκληση</b> ή με αίτηση που εγκρίνεις.") + '</p>' +
       '<div class="row"><button class="btn ' + (r.open ? "olive" : "ghost") + '" onclick="setOpen(1)">🌻 Ανοιχτή για όλους</button><button class="btn ' + (!r.open ? "plum" : "ghost") + '" onclick="setOpen(0)">🎟️ Μόνο με πρόσκληση</button></div></div>';
+    if (r.pending && r.pending.length) h += '<div class="card" style="border:3px solid var(--sun)"><h2 style="margin-top:0">⏳ Περιμένουν έγκριση (' + r.pending.length + ')</h2><p class="hint">Αναρτήσεις με φωτογραφίες ή βίντεο από νέα μέλη (πρώτες 7 ημέρες), ή με λέξεις που έπιασε το φίλτρο.</p>' + r.pending.map(function (p) { return postHtml(p).replace('<div class="actions">', '<div class="row" style="margin-top:10px"><button class="btn olive" onclick="adm(\'approve-post\',\'' + p.id + '\')">✔ Έγκριση</button><button class="btn" onclick="adminDelete(\'' + p.id + '\')">🗑️ Σβήσιμο</button></div><div class="actions" style="display:none">'); }).join('') + '</div>';
     h += '<div class="card"><h2 style="margin-top:0">🙋 Αιτήσεις για πρόσκληση (' + r.requests.length + ')</h2>';
     h += r.requests.length ? r.requests.map(function (q) {
       return '<div class="cm"><b>' + esc(q.name) + '</b> <span class="when">' + ago(q.created) + '</span><div class="body">' + esc(q.message) + '</div>' + (q.contact ? '<div class="hint">📞 ' + esc(q.contact) + '</div>' : "") +
@@ -1471,8 +1487,10 @@ var PLANTS = {
   lavender: { name: "Λεβάντα", color: "#9D7BD8" },
   poppy: { name: "Παπαρούνα", color: "#E63946" },
   jasmine: { name: "Γιασεμί", color: "#FFFFFF" },
-  olive: { name: "Ελιά", color: "#6B8E23" }
+  olive: { name: "Ελιά", color: "#6B8E23" },
+  custom: { name: "Δικό μου λουλούδι", color: "#FF8FAB", colors: ["#FF8FAB", "#E63946", "#FF9F1C", "#FFD23F", "#FFFFFF", "#C77DFF", "#4EA8DE", "#06D6A0", "#F4A261", "#8E44AD"] }
 };
+function plantName(p) { return p.type === "custom" && p.pname ? p.pname : (PLANTS[p.type] || PLANTS.sunflower).name; }
 var STAGE_NAMES = ["σπόρος", "φύτρο", "φύτρο", "μεγαλώνει", "μεγαλώνει", "μεγαλώνει", "μπουμπούκι", "μπουμπούκι", "ανθίζει", "ανθίζει", "ανθίζει", "ανθίζει", "σε πλήρη άνθιση"];
 function shade(hex, f) {
   var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
@@ -1545,6 +1563,11 @@ function plantSVG(type, color, stage, thirsty, px) {
         [[-7, -3], [7, -3], [-5, 6], [5, 6]].forEach(function (q) { g += '<circle cx="' + (fx + q[0] * s) + '" cy="' + (fy + q[1] * s) + '" r="' + 9.5 * s + '" fill="' + col + '" stroke="' + shade(col, 0.75) + '" stroke-width=".7"/>'; });
         g += '<circle cx="' + fx + '" cy="' + fy + '" r="' + 4.2 * s + '" fill="#222"/>';
         for (R = 0; R < 6; R++) g += '<circle cx="' + (fx + Math.cos(R) * 6.5 * s) + '" cy="' + (fy + Math.sin(R) * 6.5 * s) + '" r="' + 1 * s + '" fill="#222"/>';
+      } else if (type === "custom") {
+        var dc = shade(col === "#FFFFFF" ? "#DDDDDD" : col, 0.8);
+        for (R = 0; R < 6; R++) g += '<ellipse cx="' + fx + '" cy="' + (fy - 10 * s) + '" rx="' + 6.5 * s + '" ry="' + 10 * s + '" fill="' + col + '" stroke="' + dc + '" stroke-width=".8" transform="rotate(' + R * 60 + ' ' + fx + ' ' + fy + ')"/>';
+        for (R = 0; R < 6; R++) g += '<ellipse cx="' + fx + '" cy="' + (fy - 6 * s) + '" rx="' + 3.2 * s + '" ry="' + 6 * s + '" fill="' + shade(col === "#FFFFFF" ? "#F3EFE6" : col, 1.12) + '" transform="rotate(' + (R * 60 + 30) + ' ' + fx + ' ' + fy + ')"/>';
+        g += '<circle cx="' + fx + '" cy="' + fy + '" r="' + 5 * s + '" fill="#F6C028" stroke="#D99A00" stroke-width=".6"/>';
       } else if (type === "jasmine") {
         [[0, 0], [-11, 6], [11, 6], [-6, -9], [7, -8]].slice(0, 2 + Math.min(3, stage - 8)).forEach(function (q) {
           var cx = fx + q[0] * s * 1.3, cy = fy + q[1] * s * 1.3;
@@ -1576,16 +1599,17 @@ async function renderGarden() {
     '<p style="margin:4px 0">Κάθε μέλος φυτεύει ένα λουλούδι. Το ποτίζεις κάθε μέρα και μεγαλώνει. Μπορείς να ποτίσεις και των φίλων σου! 💧</p></div>';
   if (!mine) {
     h += '<div class="card"><h2 style="margin-top:0">🌰 Διάλεξε τι θα φυτέψεις</h2><div class="pgrid">' + Object.keys(PLANTS).map(function (k) {
-      return '<button class="ptile' + (S.pick === k ? " on" : "") + '" onclick="S.pick=\'' + k + '\';S.pickColor=null;renderGarden()">' + plantSVG(k, null, 12, false, 86) + '<b>' + PLANTS[k].name + '</b></button>';
+      return '<button class="ptile' + (S.pick === k ? " on" : "") + '" onclick="saveGName();S.pick=\'' + k + '\';S.pickColor=null;renderGarden()">' + plantSVG(k, null, 12, false, 86) + '<b>' + (k === "custom" ? "✏️ Δικό μου" : PLANTS[k].name) + '</b></button>';
     }).join("") + '</div>';
     var pk = S.pick || "sunflower";
-    if (PLANTS[pk].colors) h += '<label>Χρώμα</label><div class="chips">' + PLANTS[pk].colors.map(function (c) { return '<button class="cdot' + ((S.pickColor || PLANTS[pk].colors[0]) === c ? " on" : "") + '" style="background:' + c + '" onclick="S.pickColor=\'' + c + '\';renderGarden()"></button>'; }).join("") + '</div>';
+    if (PLANTS[pk].colors) h += '<label>Χρώμα</label><div class="chips">' + PLANTS[pk].colors.map(function (c) { return '<button class="cdot' + ((S.pickColor || PLANTS[pk].colors[0]) === c ? " on" : "") + '" style="background:' + c + '" onclick="saveGName();S.pickColor=\'' + c + '\';renderGarden()"></button>'; }).join("") + '</div>';
+    if (pk === "custom") h += '<label>Πώς λέγεται το λουλούδι σου;</label><input type="text" id="gpname" maxlength="30" placeholder="π.χ. Γαρδένια, Βιολέτα, Ορχιδέα" value="' + esc(S.gpname || "") + '">';
     h += '<label>Μια ευχή για το λουλούδι σου (προαιρετικά)</label><input type="text" id="gwish" maxlength="80" placeholder="π.χ. Υγεία και χαρά σε όλους 🌸">' +
       '<button class="btn big olive" onclick="plantIt()">🌱 Φύτεψέ το</button>' + (S.replanting ? '<button class="btn big ghost" onclick="S.replanting=false;renderGarden()">Άκυρο</button>' : "") + '</div>';
   } else {
     var st = mine.stage, left = 12 - st;
     h += '<div class="card mine-plant"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><div class="bigplant" id="myplant">' + plantSVG(mine.type, mine.color, st, mine.thirsty, 150) + '</div><div style="flex:1;min-width:0">' +
-      '<h2 style="margin:0">' + PLANTS[mine.type].name + '</h2><div class="hint">' + STAGE_NAMES[st] + (st < 12 ? " · ακόμη " + left + (left === 1 ? " πότισμα" : " ποτίσματα") + " μέχρι την πλήρη άνθιση" : " 🌸") + '</div>' +
+      '<h2 style="margin:0" data-u>' + esc(plantName(mine)) + '</h2><div class="hint">' + STAGE_NAMES[st] + (st < 12 ? " · ακόμη " + left + (left === 1 ? " πότισμα" : " ποτίσματα") + " μέχρι την πλήρη άνθιση" : " 🌸") + '</div>' +
       '<div class="dots">' + Array.apply(null, Array(12)).map(function (_, i) { return '<span class="' + (i < st ? "on" : "") + '"></span>'; }).join("") + '</div>' +
       '<div class="hint">💧 Ποτίστηκε ' + mine.water_count + ' φορές</div>' +
       (mine.wish ? '<div class="wish" data-u>«' + esc(mine.wish) + '»</div>' : "") + '</div></div>' +
@@ -1600,7 +1624,7 @@ async function renderGarden() {
   h += '<div class="garden' + (sky.night ? " night" : "") + '" style="background:' + sky.bg + '"><div class="orb">' + sky.orb + '</div>' + (sky.night ? '<div class="gstars"></div>' : '<div class="cloud c1">☁️</div><div class="cloud c2">☁️</div>') +
     '<div class="gplants">' + (list.length ? list.map(function (p) {
       return '<div class="gtile" id="gt_' + p.member_id + '">' + (p.today >= 2 ? '<div class="bfly">🦋</div>' : "") + (p.wish ? '<div class="gwish" data-u>' + esc(p.wish) + '</div>' : "") +
-        plantSVG(p.type, p.color, p.stage, p.thirsty, 104) + '<div class="gname"><span data-u>' + esc(p.name) + '</span> ' + flag(p.country) + '</div>' +
+        plantSVG(p.type, p.color, p.stage, p.thirsty, 104) + '<div class="gname" title="' + esc(plantName(p)) + '"><span data-u>' + esc(p.name) + '</span> ' + flag(p.country) + '</div>' +
         (p.by_me ? '<div class="gdone">✔ 💧</div>' : '<button class="gwater" onclick="waterPlant(\'' + p.member_id + '\',this)">💧 Πότισε</button>') + '</div>';
     }).join("") : '<div class="empty" style="width:100%;color:' + (sky.night ? "#fff" : "var(--soft)") + '">Εδώ θα ανθίσουν τα λουλούδια των φίλων σου.<br>Κάλεσε κάποιον να φυτέψει! 🌻</div>') + '</div><div class="grass"></div></div>';
   h += footer();
@@ -1608,7 +1632,7 @@ async function renderGarden() {
 }
 async function plantIt() {
   var k = S.pick || "sunflower", c = PLANTS[k].colors ? (S.pickColor || PLANTS[k].colors[0]) : "";
-  try { await api("plant", { body: { type: k, color: c, wish: document.getElementById("gwish").value, replant: S.replanting } }); S.replanting = false; toast("Φυτεύτηκε! Πότισέ το για πρώτη φορά 🌱"); refreshMe().then(drawNav); renderGarden(); } catch (e) { toast(e.message); }
+  var pn = document.getElementById("gpname"); try { await api("plant", { body: { type: k, color: c, pname: pn ? pn.value : "", wish: document.getElementById("gwish").value, replant: S.replanting } }); S.gpname = ""; S.replanting = false; toast("Φυτεύτηκε! Πότισέ το για πρώτη φορά 🌱"); refreshMe().then(drawNav); renderGarden(); } catch (e) { toast(e.message); }
 }
 async function waterPlant(id, btn) {
   if (btn) btn.disabled = true;
@@ -1625,12 +1649,14 @@ function editWish() {
 }
 async function saveWish() {
   var mine = S.gardenData.plants.filter(function (p) { return p.mine; })[0];
-  try { await api("plant", { body: { type: mine.type, color: mine.color, wish: document.getElementById("gwish2").value } }); closeModal(); renderGarden(); } catch (e) { toast(e.message); }
+  try { await api("plant", { body: { type: mine.type, pname: mine.pname, color: mine.color, wish: document.getElementById("gwish2").value } }); closeModal(); renderGarden(); } catch (e) { toast(e.message); }
 }
 function replant() {
   if (!confirm(T("Να φυτέψεις κάτι καινούργιο; Το τωρινό σου λουλούδι θα ξεκινήσει ξανά από σπόρο."))) return;
   S.replanting = true; S.pick = null; renderGarden();
 }
+
+function saveGName() { var e = document.getElementById("gpname"); if (e) S.gpname = e.value; }
 
 // ================= ΞΕΚΟΥΡΑΣΗ =================
 var RX = { anim: null, timers: [] };
@@ -1890,7 +1916,12 @@ var RELAX_PAGES = {
       '<div id="bctl"><label>Πόση ώρα;</label><div class="chips" style="justify-content:center">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
       '<label>Ήχος</label><div class="chips" style="justify-content:center">' + [["", "🔇 Χωρίς"], ["waves", "🌊 Κύματα"], ["rain", "🌧️ Βροχή"], ["birds", "🐦 Πουλιά"]].map(function (o) { return '<button class="chip ' + (snd === o[0] ? "on" : "") + '" onclick="S.brSnd=\'' + o[0] + '\';RELAX_PAGES.breath()">' + o[1] + '</button>'; }).join("") + '</div>' +
       '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:14px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
-      '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα. Η αργή εκπνοή ηρεμεί την καρδιά και το νευρικό σύστημα.</p></div>' + footer();
+      '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα.</p></div>' +
+      '<details class="card" open style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Γιατί ηρεμεί; Τι λένε οι ειδικοί</summary>' +
+      '<p>Όταν αναπνέουμε <b>αργά, περίπου 5–6 ανάσες το λεπτό</b>, και αφήνουμε την <b>εκπνοή να κρατά περισσότερο</b> από την εισπνοή, ενεργοποιείται το «παρασυμπαθητικό» νευρικό σύστημα, το σύστημα της ξεκούρασης του οργανισμού, κυρίως μέσω του πνευμονογαστρικού νεύρου.</p>' +
+      '<p>Οι μελέτες δείχνουν ότι η αργή αναπνοή:</p><ul style="padding-left:22px"><li>χαμηλώνει τους παλμούς της καρδιάς</li><li>αυξάνει τη «μεταβλητότητα του καρδιακού ρυθμού», ένδειξη καλής ισορροπίας του νευρικού συστήματος</li><li>μειώνει το άγχος και τον θυμό και φέρνει αίσθημα ηρεμίας και καθαρότητας</li></ul>' +
+      '<p class="hint">Πηγές: Zaccaro και συνεργάτες, «How Breath-Control Can Change Your Life», Frontiers in Human Neuroscience, 2018 (συστηματική ανασκόπηση) · Russo και συνεργάτες, «The physiological effects of slow breathing in the healthy human», Breathe, 2017.</p>' +
+      '<p class="hint">Η άσκηση είναι ήπια και ασφαλής για τους περισσότερους. Αν νιώσεις ζάλη, σταμάτα και ανάσανε κανονικά. Δεν αντικαθιστά τη συμβουλή γιατρού.</p></details>' + footer();
   },
   // ---------- Γαλήνη ----------
   calm: function () {
