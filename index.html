@@ -161,7 +161,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .qa{color:var(--soft);font-weight:700}
 .snd{display:flex;flex-direction:column;gap:6px}
 .snd.on{background:#EAF7F0;border-color:#9ED9B5}
-.sndt{border:0;background:none;font:inherit;font-weight:800;font-size:1.1em;display:flex;justify-content:space-between;cursor:pointer;padding:4px 0;color:inherit}
+.sndt{border:0;background:none;font:inherit;text-align:left;align-items:center;gap:8px;font-weight:800;font-size:1.1em;display:flex;justify-content:space-between;cursor:pointer;padding:4px 0;color:inherit}
 input[type=range]{width:100%;height:36px;accent-color:var(--olive)}
 .kcard{border-radius:16px;padding:14px;margin:10px 0}
 .kt{font-size:1.15em;font-family:Georgia,"Times New Roman",serif}
@@ -688,7 +688,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "29-11-2026 11:20";
+var VERSION = "1-12-2026 10:15";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1735,13 +1735,162 @@ var SOUNDS = {
     })();
     return [alive];
   } }
+  ,
+  stream: { name: "🏞️ Ρυάκι στο δάσος", make: function (out) {
+    var c = actx(), s = src("white"), bp = c.createBiquadFilter(), g = c.createGain(); bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 0.5; g.gain.value = 0.3;
+    s.connect(bp); bp.connect(g); g.connect(out);
+    var s2 = src("pink"), lp = c.createBiquadFilter(), g2 = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 1100; g2.gain.value = 0.45; s2.connect(lp); lp.connect(g2); g2.connect(out);
+    var l1 = lfo(0.31, 700, bp.frequency), l2 = lfo(1.7, 250, bp.frequency), l3 = lfo(2.3, 0.08, g.gain), alive = rxAlive();
+    rxEvery(alive, 70, 380, function (t) { var f = 500 + Math.random() * 900; tone(out, "sine", f, f * (1.4 + Math.random() * 0.6), t, 0.004, 0.05, 0.05 + Math.random() * 0.06); });
+    return [s, s2, l1, l2, l3, alive];
+  } },
+  drips: { name: "💧 Σταγόνες σε σπηλιά", make: function (out) {
+    var c = actx(), d = c.createDelay(1), fb = c.createGain(), lp = c.createBiquadFilter(); d.delayTime.value = 0.27; fb.gain.value = 0.38; lp.type = "lowpass"; lp.frequency.value = 2500;
+    d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(out);
+    var s = src("brown"), l2 = c.createBiquadFilter(), g = c.createGain(); l2.type = "lowpass"; l2.frequency.value = 300; g.gain.value = 0.12; s.connect(l2); l2.connect(g); g.connect(out);
+    var alive = rxAlive();
+    rxEvery(alive, 350, 2000, function (t) { var f = 900 + Math.random() * 1600; tone(out, "sine", f, f * 1.9, t, 0.003, 0.05, 0.3, d); });
+    return [s, alive];
+  } },
+  storm: { name: "⛈️ Μακρινή καταιγίδα", make: function (out) {
+    var c = actx(), s = src("pink"), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 300; lp.type = "lowpass"; lp.frequency.value = 5000; s.connect(hp); hp.connect(lp); lp.connect(out);
+    var alive = rxAlive();
+    rxEvery(alive, 9000, 22000, function (t) {
+      var n = c.createBufferSource(), f = c.createBiquadFilter(), e = c.createGain(); n.buffer = noise("brown"); f.type = "lowpass"; f.frequency.value = 120 + Math.random() * 180;
+      e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(1.6, t + 0.4 + Math.random() * 0.8); e.gain.setTargetAtTime(0.9, t + 1.4, 0.4); e.gain.setTargetAtTime(0.0001, t + 2.2, 1.6);
+      n.connect(f); f.connect(e); e.connect(out); n.start(t, Math.random() * 3); n.stop(t + 11);
+    });
+    return [s, alive];
+  } },
+  roofrain: { name: "🏠 Βροχή στη στέγη", make: function (out) {
+    var c = actx(), s = src("pink"), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 2200; g.gain.value = 0.5; s.connect(lp); lp.connect(g); g.connect(out);
+    var alive = rxAlive();
+    (function batch() {
+      if (alive.dead) return; var t0 = c.currentTime + 0.05;
+      for (var i = 0; i < 14; i++) {
+        var t = t0 + Math.random() * 0.3, n = c.createBufferSource(), bp = c.createBiquadFilter(), e = c.createGain(); n.buffer = noise("white"); bp.type = "bandpass"; bp.frequency.value = 1500 + Math.random() * 5000; bp.Q.value = 3;
+        e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.1 + Math.random() * 0.35, t + 0.002); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.02 + Math.random() * 0.02);
+        n.connect(bp); bp.connect(e); e.connect(out); n.start(t, Math.random() * 3); n.stop(t + 0.06);
+      }
+      setTimeout(batch, 300);
+    })();
+    return [s, alive];
+  } },
+  waterfall: { name: "💦 Καταρράκτης", make: function (out) {
+    var c = actx(), s = src("white"), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 3200; g.gain.value = 0.35; s.connect(lp); lp.connect(g); g.connect(out);
+    var s2 = src("brown"), lp2 = c.createBiquadFilter(), g2 = c.createGain(); lp2.type = "lowpass"; lp2.frequency.value = 450; g2.gain.value = 0.9; s2.connect(lp2); lp2.connect(g2); g2.connect(out);
+    return [s, s2, lfo(0.07, 500, lp.frequency)];
+  } },
+  crickets: { name: "🦗 Τριζόνια τη νύχτα", make: function (out) {
+    var alive = rxAlive(); crickets(out, alive, 1); return [alive];
+  } },
+  cicadas: { name: "☀️ Τζιτζίκια του καλοκαιριού", make: function (out) {
+    var c = actx(), parts = [];
+    [[4800, -0.5, 43], [6100, 0.5, 51]].forEach(function (v) {
+      var s = src("white"), bp = c.createBiquadFilter(), am = c.createGain(), g = c.createGain(); bp.type = "bandpass"; bp.frequency.value = v[0]; bp.Q.value = 5; am.gain.value = 0.5; g.gain.value = 0.5;
+      s.connect(bp); bp.connect(am); am.connect(g); g.connect(pan(out, v[1]));
+      parts.push(s, lfo(v[2], 0.45, am.gain), lfo(0.05 + Math.random() * 0.05, 0.35, g.gain));
+    });
+    return parts;
+  } },
+  frogs: { name: "🐸 Βατραχάκια στη λίμνη", make: function (out) {
+    var c = actx(), alive = rxAlive(), voices = [[120, -0.6], [150, 0.4], [95, 0.1]];
+    crickets(out, alive, 0.25);
+    rxEvery(alive, 400, 2200, function (t) {
+      var v = voices[Math.floor(Math.random() * voices.length)], o = c.createOscillator(), lp = c.createBiquadFilter(), e = c.createGain(), n = 6 + Math.floor(Math.random() * 6), p = 0.028;
+      o.type = "sawtooth"; o.frequency.value = v[0] * (0.95 + Math.random() * 0.1); lp.type = "lowpass"; lp.frequency.value = 900; e.gain.setValueAtTime(0.0001, t);
+      for (var i = 0; i < n; i++) { e.gain.linearRampToValueAtTime(0.35, t + i * p + p * 0.3); e.gain.linearRampToValueAtTime(0.0001, t + i * p + p * 0.95); }
+      o.connect(lp); lp.connect(e); e.connect(pan(out, v[1])); o.start(t); o.stop(t + n * p + 0.05);
+    });
+    return [alive];
+  } },
+  owl: { name: "🦉 Κουκουβάγια στο σκοτάδι", make: function (out) {
+    var c = actx(), s = src("pink"), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 420; g.gain.value = 0.18; s.connect(lp); lp.connect(g); g.connect(out);
+    var alive = rxAlive(); crickets(out, alive, 0.2);
+    function hoot(t, len, f) { tone(out, "sine", f, f * 0.9, t, 0.06, len, 0.18, null, 0.5); }
+    rxEvery(alive, 5000, 11000, function (t) { var f = 360 + Math.random() * 40; hoot(t, 0.35, f); hoot(t + 0.9, 0.15, f * 1.03); hoot(t + 1.15, 0.15, f * 1.03); hoot(t + 1.5, 0.6, f); });
+    return [s, alive];
+  } },
+  blackbird: { name: "🎶 Κοτσύφι που τραγουδά", make: function (out) {
+    var alive = rxAlive(), sc = [1480, 1660, 1860, 2220, 2490, 2790, 3320];
+    rxEvery(alive, 2500, 6500, function (t) {
+      var n = 4 + Math.floor(Math.random() * 5), p = Math.random() * 1.6 - 0.8;
+      for (var i = 0; i < n; i++) { var a = sc[Math.floor(Math.random() * sc.length)], b = sc[Math.floor(Math.random() * sc.length)], d = 0.07 + Math.random() * 0.16; tone(pan(out, p), "sine", a, b, t, 0.015, d, 0.06, null, 0.3); t += d + 0.08 + Math.random() * 0.06; }
+    });
+    return [alive];
+  } },
+  doves: { name: "🕊️ Τρυγόνια το πρωί", make: function (out) {
+    var c = actx(), alive = rxAlive();
+    function coo(t, f, d) {
+      var o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(), lp = c.createBiquadFilter(), e = c.createGain();
+      o.frequency.setValueAtTime(f * 0.85, t); o.frequency.linearRampToValueAtTime(f, t + d * 0.35); o.frequency.linearRampToValueAtTime(f * 0.9, t + d);
+      o2.frequency.setValueAtTime(f * 1.7, t); o2.frequency.linearRampToValueAtTime(f * 2, t + d * 0.35); o2.frequency.linearRampToValueAtTime(f * 1.8, t + d); g2.gain.value = 0.15;
+      lp.type = "lowpass"; lp.frequency.value = 1000; e.gain.setValueAtTime(0.0001, t); e.gain.linearRampToValueAtTime(0.4, t + d * 0.25); e.gain.linearRampToValueAtTime(0.0001, t + d);
+      o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(e); e.connect(out); o.start(t); o2.start(t); o.stop(t + d + 0.05); o2.stop(t + d + 0.05);
+    }
+    rxEvery(alive, 4000, 9000, function (t) { var f = 440 + Math.random() * 60; coo(t, f, 0.45); coo(t + 0.6, f * 1.12, 0.7); coo(t + 1.45, f, 0.45); coo(t + 2.1, f * 0.95, 0.35); });
+    return [alive];
+  } },
+  bees: { name: "🐝 Μέλισσες στο λιβάδι", make: function (out) {
+    var c = actx(), parts = [], s = src("pink"), lp0 = c.createBiquadFilter(), g0 = c.createGain(); lp0.type = "lowpass"; lp0.frequency.value = 700; g0.gain.value = 0.12; s.connect(lp0); lp0.connect(g0); g0.connect(out); parts.push(s);
+    [[205, -0.6], [228, 0.3], [246, 0.7], [190, -0.1]].forEach(function (v) {
+      var o = c.createOscillator(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain(); o.type = "sawtooth"; o.frequency.value = v[0]; bp.type = "bandpass"; bp.frequency.value = 450; bp.Q.value = 1; lp.type = "lowpass"; lp.frequency.value = 1400; g.gain.value = 0.07;
+      o.connect(bp); bp.connect(lp); lp.connect(g); g.connect(pan(out, v[1])); o.start();
+      parts.push(o, lfo(0.3 + Math.random() * 0.5, 14, o.frequency), lfo(0.08 + Math.random() * 0.12, 0.065, g.gain));
+    });
+    return parts;
+  } },
+  purr: { name: "🐱 Γατούλα που γουργουρίζει", make: function (out) {
+    var c = actx(), s = src("brown"), lp = c.createBiquadFilter(), am = c.createGain(), br = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 380; am.gain.value = 0.5; br.gain.value = 0.65;
+    s.connect(lp); lp.connect(am); am.connect(br); br.connect(out);
+    return [s, lfo(24, 0.5, am.gain), lfo(0.22, 0.3, br.gain)];
+  } },
+  mountain: { name: "🏔️ Αέρας στο βουνό", make: function (out) {
+    var c = actx(), s = src("pink"), bp = c.createBiquadFilter(), g = c.createGain(); bp.type = "bandpass"; bp.frequency.value = 380; bp.Q.value = 0.7; g.gain.value = 0.7; s.connect(bp); bp.connect(g); g.connect(out);
+    var s2 = src("white"), bp2 = c.createBiquadFilter(), g2 = c.createGain(); bp2.type = "bandpass"; bp2.frequency.value = 1100; bp2.Q.value = 22; g2.gain.value = 0.25; s2.connect(bp2); bp2.connect(g2); g2.connect(out);
+    return [s, s2, lfo(0.045, 220, bp.frequency), lfo(0.08, 0.35, g.gain), lfo(0.03, 300, bp2.frequency), lfo(0.05, 0.22, g2.gain)];
+  } },
+  chimes: { name: "🎐 Καμπανάκια στον αέρα", make: function (out) {
+    var c = actx(), s = src("pink"), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 600; g.gain.value = 0.12; s.connect(lp); lp.connect(g); g.connect(out);
+    var alive = rxAlive(), nt = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];
+    rxEvery(alive, 900, 4500, function (t) {
+      var k = 1 + Math.floor(Math.random() * 3);
+      for (var i = 0; i < k; i++) { var f = nt[Math.floor(Math.random() * nt.length)], tt = t + i * (0.15 + Math.random() * 0.4), p = pan(out, Math.random() * 1.4 - 0.7); tone(p, "sine", f, f, tt, 0.005, 0.01, 4, null, 0.09); tone(p, "sine", f * 2.76, f * 2.76, tt, 0.003, 0.01, 1.2, null, 0.025); }
+    });
+    return [s, alive];
+  } }
+
 };
+// ---------- βοηθητικά για τους ήχους της φύσης ----------
+function rxAlive() { return { stop: function () { this.dead = true; } }; }
+function rxEvery(alive, minMs, maxMs, fn) { (function go() { if (alive.dead) return; fn(actx().currentTime + 0.05); setTimeout(go, minMs + Math.random() * (maxMs - minMs)); })(); }
+function pan(out, p) { var c = actx(); if (!c.createStereoPanner) return out; var n = c.createStereoPanner(); n.pan.value = p; n.connect(out); return n; }
+// ένας τόνος με ομαλή αρχή και σβήσιμο: f0 -> f1, a = άνοδος, h = διάρκεια, r = σβήσιμο
+function tone(out, type, f0, f1, t, a, h, r, extra, peak) {
+  var c = actx(), o = c.createOscillator(), e = c.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + h);
+  e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(peak || 0.25, t + a); e.gain.setValueAtTime(peak || 0.25, t + a + h); e.gain.exponentialRampToValueAtTime(0.0001, t + a + h + r);
+  o.connect(e); e.connect(out); if (extra) e.connect(extra); o.start(t); o.stop(t + a + h + r + 0.05);
+}
+function crickets(out, alive, vol) {
+  [[4400, -0.6, 0.55], [4800, 0.5, 0.7], [5200, 0.05, 0.85]].forEach(function (v) {
+    var p = pan(out, v[1]);
+    rxEvery(alive, v[2] * 800, v[2] * 1200, function (t) { for (var i = 0; i < 4; i++) tone(p, "sine", v[0], v[0], t + i * 0.032, 0.004, 0.012, 0.008, null, 0.09 * vol); });
+  });
+}
+// Ίδια ένταση για όλους τους ήχους: συντελεστές μετρημένοι ώστε κάθε ήχος να ακούγεται περίπου το ίδιο δυνατά
+var SOUND_LV = { rain: 0.52, waves: 1, wind: 0.71, fire: 1.59, birds: 5.5, stream: 0.7, drips: 1.32, storm: 0.46, roofrain: 0.68, waterfall: 1, crickets: 4, cicadas: 3, frogs: 3.4, owl: 0.73, blackbird: 1.6, doves: 1, bees: 2.5, purr: 1.86, mountain: 0.61, chimes: 2.2 };
+function masterOut() {
+  var c = actx(); if (AU.master) return AU.master;
+  var m = c.createDynamicsCompressor(); m.threshold.value = -14; m.knee.value = 12; m.ratio.value = 4; m.attack.value = 0.01; m.release.value = 0.3; m.connect(c.destination);
+  return (AU.master = m);
+}
 function startSound(k, vol) {
-  stopSound(k); var c = actx(), g = c.createGain(); g.gain.value = 0; g.connect(c.destination);
-  g.gain.linearRampToValueAtTime(vol == null ? 0.6 : vol, c.currentTime + 1.5);
+  stopSound(k); var c = actx(), g = c.createGain(); g.gain.value = 0; g.connect(masterOut());
+  g.gain.linearRampToValueAtTime((vol == null ? 0.6 : vol) * (SOUND_LV[k] || 1), c.currentTime + 1.5);
   AU.on[k] = { g: g, parts: SOUNDS[k].make(g) };
 }
-function setVol(k, v) { if (AU.on[k]) AU.on[k].g.gain.setTargetAtTime(v, actx().currentTime, 0.1); }
+function setVol(k, v) { if (AU.on[k]) AU.on[k].g.gain.setTargetAtTime(v * (SOUND_LV[k] || 1), actx().currentTime, 0.1); }
 function stopSound(k) {
   var x = AU.on[k]; if (!x) return; delete AU.on[k];
   try { x.g.gain.setTargetAtTime(0, actx().currentTime, 0.3); } catch (e) { }
@@ -1949,13 +2098,14 @@ var RELAX_PAGES = {
   // ---------- Ήχοι ----------
   sounds: function () {
     var vols = S.vols || {};
-    $app.innerHTML = rxHead("🎵", "Ήχοι της φύσης") + '<p class="hint">Άναψε έναν ή περισσότερους ήχους και φτιάξε τον δικό σου. Βάλε ακουστικά για καλύτερο αποτέλεσμα.</p>' +
+    var ctl = '<div class="row" style="margin:8px 0"><button class="btn small ghost" onclick="stopAllSounds();RELAX_PAGES.sounds()">⏹ Σταμάτα όλους</button></div>' +
+      '<label>⏲️ Να σβήσουν μόνοι τους σε:</label><div class="chips">' + [10, 30, 60].map(function (m) { return '<button class="chip ' + (S.sleepT === m ? "on" : "") + '" onclick="sleepTimer(' + m + ')">' + m + ' λεπτά</button>'; }).join("") + '</div>';
+    $app.innerHTML = rxHead("🎵", "Ήχοι της φύσης") + '<p class="hint">' + Object.keys(SOUNDS).length + ' ήχοι, όλοι με την ίδια ένταση. Άναψε έναν ή περισσότερους και φτιάξε τον δικό σου. Βάλε ακουστικά για καλύτερο αποτέλεσμα.</p>' + ctl +
       Object.keys(SOUNDS).map(function (k) {
         var on = !!AU.on[k], v = vols[k] == null ? 0.6 : vols[k];
         return '<div class="card snd' + (on ? " on" : "") + '"><button class="sndt" onclick="toggleSnd(\'' + k + '\')">' + SOUNDS[k].name + '<span>' + (on ? "⏸" : "▶") + '</span></button>' +
           '<input type="range" min="0" max="1" step="0.05" value="' + v + '" oninput="S.vols=S.vols||{};S.vols[\'' + k + '\']=+this.value;setVol(\'' + k + '\',+this.value)" aria-label="ένταση"></div>';
-      }).join("") + '<button class="btn big ghost" onclick="stopAllSounds();RELAX_PAGES.sounds()">⏹ Σταμάτα όλους τους ήχους</button>' +
-      '<label>⏲️ Να σβήσουν μόνοι τους σε:</label><div class="chips">' + [10, 30, 60].map(function (m) { return '<button class="chip ' + (S.sleepT === m ? "on" : "") + '" onclick="sleepTimer(' + m + ')">' + m + ' λεπτά</button>'; }).join("") + '</div>' + footer();
+      }).join("") + '<button class="btn big ghost" onclick="stopAllSounds();RELAX_PAGES.sounds()">⏹ Σταμάτα όλους τους ήχους</button>' + footer();
   },
   // ---------- Καλός λόγος ----------
   kind: async function () {
