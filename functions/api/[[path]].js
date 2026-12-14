@@ -394,6 +394,27 @@ var AvliCore = (function () {
       var mp = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE p.member_id=? ORDER BY p.created DESC LIMIT 60", [me.id]);
       return { posts: await decorate(db, mp, me), now: now };
     }
+    // ----- αναζήτηση στο διαδίκτυο (Brave Search), με όριο ημέρας για να μένει δωρεάν -----
+    if (path === "websearch") {
+      var wq = str(query.q, 120);
+      if (wq.length < 3 || bad(wq)) return { results: [] };
+      var wday = new Date(now).toISOString().slice(0, 10), wk = "ws:" + wday + ":" + (await hash(wq.toLowerCase())).slice(0, 40);
+      var wh = await first(db, "SELECT v FROM tr WHERE k=?", [wk]);
+      if (wh) return { results: JSON.parse(wh.v) };
+      if (!env.BRAVE_KEY) return { results: [], off: true };
+      var wm = await first(db, "SELECT v FROM meta WHERE k='wsday'"), wused = wm && wm.v.split("|")[0] === wday ? Number(wm.v.split("|")[1]) : 0;
+      if (wused >= 30) return { results: [], limit: true };
+      await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('wsday',?)", [wday + "|" + (wused + 1)]);
+      var wr = await fetch("https://api.search.brave.com/res/v1/web/search?count=8&safesearch=strict&q=" + encodeURIComponent(wq), { headers: { "Accept": "application/json", "X-Subscription-Token": env.BRAVE_KEY } });
+      if (!wr.ok) return { results: [], off: true };
+      var wj = await wr.json(), wclean = function (t) { return String(t || "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").slice(0, 300); };
+      var wres = ((wj.web && wj.web.results) || []).filter(function (x) { return /^https?:\/\//.test(x.url || ""); }).slice(0, 8).map(function (x) {
+        var host = ""; try { host = new URL(x.url).hostname.replace(/^www\./, ""); } catch (e) { }
+        return { title: wclean(x.title), url: x.url, text: wclean(x.description), site: host };
+      });
+      await run(db, "INSERT OR REPLACE INTO tr(k,v) VALUES(?,?)", [wk, JSON.stringify(wres)]);
+      return { results: wres };
+    }
     if (path === "save" && method === "POST") {
       var sid = str(body.id, 20), sx = await first(db, "SELECT 1 x FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]);
       if (sx) { await run(db, "DELETE FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]); return { saved: false }; }
@@ -575,7 +596,7 @@ export async function onRequest(ctx) {
       if (len > 5000000) throw Object.assign(new Error("Το μέγεθος είναι πολύ μεγάλο."), { status: 413 });
       body = await req.json();
     }
-    const out = await AvliCore.handle(req.method, path, body, req.headers.get("X-Key") || "", { DB: ctx.env.DB, ADMIN_CODE: ctx.env.ADMIN_CODE, TRANSLATE_KEY: ctx.env.GOOGLE_TRANSLATE_API_KEY, IP: req.headers.get("CF-Connecting-IP") || "" }, query);
+    const out = await AvliCore.handle(req.method, path, body, req.headers.get("X-Key") || "", { DB: ctx.env.DB, ADMIN_CODE: ctx.env.ADMIN_CODE, TRANSLATE_KEY: ctx.env.GOOGLE_TRANSLATE_API_KEY, BRAVE_KEY: ctx.env.BRAVE_API_KEY, IP: req.headers.get("CF-Connecting-IP") || "" }, query);
     if (out && out.photo) {
       const m = out.photo.match(/^data:(image\/[a-z+]+);base64,(.*)$/);
       const bin = atob(m[2]); const bytes = new Uint8Array(bin.length);

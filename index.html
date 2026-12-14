@@ -589,6 +589,27 @@ var AvliCore = (function () {
       var mp = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE p.member_id=? ORDER BY p.created DESC LIMIT 60", [me.id]);
       return { posts: await decorate(db, mp, me), now: now };
     }
+    // ----- αναζήτηση στο διαδίκτυο (Brave Search), με όριο ημέρας για να μένει δωρεάν -----
+    if (path === "websearch") {
+      var wq = str(query.q, 120);
+      if (wq.length < 3 || bad(wq)) return { results: [] };
+      var wday = new Date(now).toISOString().slice(0, 10), wk = "ws:" + wday + ":" + (await hash(wq.toLowerCase())).slice(0, 40);
+      var wh = await first(db, "SELECT v FROM tr WHERE k=?", [wk]);
+      if (wh) return { results: JSON.parse(wh.v) };
+      if (!env.BRAVE_KEY) return { results: [], off: true };
+      var wm = await first(db, "SELECT v FROM meta WHERE k='wsday'"), wused = wm && wm.v.split("|")[0] === wday ? Number(wm.v.split("|")[1]) : 0;
+      if (wused >= 30) return { results: [], limit: true };
+      await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('wsday',?)", [wday + "|" + (wused + 1)]);
+      var wr = await fetch("https://api.search.brave.com/res/v1/web/search?count=8&safesearch=strict&q=" + encodeURIComponent(wq), { headers: { "Accept": "application/json", "X-Subscription-Token": env.BRAVE_KEY } });
+      if (!wr.ok) return { results: [], off: true };
+      var wj = await wr.json(), wclean = function (t) { return String(t || "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").slice(0, 300); };
+      var wres = ((wj.web && wj.web.results) || []).filter(function (x) { return /^https?:\/\//.test(x.url || ""); }).slice(0, 8).map(function (x) {
+        var host = ""; try { host = new URL(x.url).hostname.replace(/^www\./, ""); } catch (e) { }
+        return { title: wclean(x.title), url: x.url, text: wclean(x.description), site: host };
+      });
+      await run(db, "INSERT OR REPLACE INTO tr(k,v) VALUES(?,?)", [wk, JSON.stringify(wres)]);
+      return { results: wres };
+    }
     if (path === "save" && method === "POST") {
       var sid = str(body.id, 20), sx = await first(db, "SELECT 1 x FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]);
       if (sx) { await run(db, "DELETE FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]); return { saved: false }; }
@@ -761,7 +782,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "14-12-2026 19:00";
+var VERSION = "14-12-2026 20:15";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", help: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1106,7 +1127,7 @@ function renderInfo() {
   h += sec("🌍", "Αυλές σε όλες τις χώρες", '<p>Κάθε χώρα έχει τη <b>δική της αυλή</b> και το δικό της παζάρι, για να βλέπεις αναρτήσεις και αγγελίες από τον τόπο σου. Τα μέλη είναι κοινά σε όλες.</p><p>Στην κορυφή της Αυλής πατάς <b>«🌍 αλλαγή»</b> και διαλέγεις χώρα. Ό,τι δημοσιεύσεις μπαίνει στην αυλή της χώρας που βλέπεις εκείνη τη στιγμή. Τη χώρα όπου ζεις την ορίζεις στο «🙂 Εγώ».</p>');
   h += sec("🧺", "Το παζάρι της παρέας στην αυλή μας", '<p>Τέσσερις επιλογές: <b>🏷️ Πουλάω, 🔍 Ψάχνω, 🎁 Χαρίζω, 🙋 Χρειάζομαι</b>. Υπάρχουν κατηγορίες (σπίτια, διαμερίσματα, οικόπεδα, χωράφια, έπιπλα, είδη σπιτιού κ.ά.) και αναζήτηση.</p><p>Με το «✉️ Μήνυμα» μιλάς ιδιωτικά με τον κάτοχο της αγγελίας. <b>Τα χρήματα δεν περνούν από την Αυλή.</b> Συμφωνείτε απευθείας μεταξύ σας.</p>');
   h += sec("🤝", "Η Γειτονιά", '<p>Πάνω πάτα <b>🤝 Η Γειτονιά</b>. Εδώ βοηθάμε ο ένας τον άλλο:</p><ul style="padding-left:22px"><li><b>🙋 Χρειάζομαι βοήθεια</b>: ψώνια, μια μεταφορά στον γιατρό, ένα μικρό μερεμέτι, λίγη συντροφιά.</li><li><b>🤝 Μπορώ να βοηθήσω</b>: πες τι μπορείς να προσφέρεις.</li><li><b>📅 Εκδηλώσεις</b>: πανηγύρια, βόλτες, συναντήσεις, με ημερομηνία και ώρα. Φαίνονται με τη σειρά, οι πιο κοντινές πρώτες, και σβήνονται μόνες τους μόλις περάσουν.</li><li><b>🔎 Χάθηκε / 🙌 Βρέθηκε</b>: κλειδιά, ζωάκια, πράγματα.</li></ul><p>Με το «✉️ Μήνυμα» μιλάς ιδιωτικά με όποιον έγραψε.</p>');
-  h += sec("🔔", "Ειδοποιήσεις και αποθηκευμένα", '<p><b>🔔 Ειδοποίηση:</b> στο Παζάρι διάλεξε τι ψάχνεις (π.χ. Οικόπεδο, Πάφος) και πάτα «🔔 Ειδοποίησέ με». Όταν μπει νέα τέτοια αγγελία, θα τη δεις με ένα 🔔 μόλις ανοίξεις την Αυλή.</p><p><b>⭐ Αποθήκευση:</b> πάτα το ☆ κάτω από μια ανάρτηση ή αγγελία. Τα βρίσκεις όλα στο «🙂 Εγώ».</p>');
+  h += sec("🔔", "Ειδοποιήσεις και αποθηκευμένα", '<p><b>🔔 Ειδοποίηση:</b> στο Παζάρι διάλεξε τι ψάχνεις (π.χ. Οικόπεδο, Πάφος) και πάτα «🔔 Ειδοποίησέ με». Όταν μπει νέα τέτοια αγγελία, θα τη δεις με ένα 🔔 μόλις ανοίξεις την Αυλή.</p><p><b>🌐 Αναζήτηση στο διαδίκτυο:</b> όταν ψάχνεις κάτι στο Παζάρι (π.χ. σπίτι, οικόπεδο, χωράφι) και η Αυλή δεν έχει αρκετές αγγελίες, ψάχνει μόνη της και στο διαδίκτυο και σου δείχνει τι βρήκε.</p><p><b>⭐ Αποθήκευση:</b> πάτα το ☆ κάτω από μια ανάρτηση ή αγγελία. Τα βρίσκεις όλα στο «🙂 Εγώ».</p>');
   h += sec("🎙️", "Μίλησε αντί να γράφεις", '<p>Όταν γράφεις ανάρτηση, πάτα <b>🎙️ Μίλησε αντί να γράφεις</b> και μίλα ήρεμα. Ό,τι λες γράφεται μόνο του. Πάτα ξανά για να σταματήσεις. Την πρώτη φορά το κινητό θα ζητήσει άδεια για το μικρόφωνο.</p>');
   h += sec("📲", "Η Αυλή στην οθόνη του κινητού", '<p>Στο «🙂 Εγώ» πάτα <b>📲 Δείξε μου πώς</b> και η Αυλή μπαίνει στην αρχική οθόνη του κινητού σου, για να ανοίγει με ένα πάτημα, σαν κανονική εφαρμογή.</p>');
   h += sec("🛡️", "Ασφάλεια στις ανταλλαγές", '<ul style="padding-left:22px"><li>Ποτέ προκαταβολή σε άγνωστο.</li><li>Συνάντηση σε δημόσιο χώρο, καλύτερα με συνοδεία.</li><li>Για ακίνητα: πρώτα έλεγχος τίτλου στο Κτηματολόγιο και δικηγόρος, μετά οποιαδήποτε πληρωμή.</li><li>Ποτέ κωδικούς τράπεζας ή στοιχεία κάρτας σε μήνυμα.</li><li>Αν κάτι φαίνεται πολύ καλό για να είναι αληθινό, μάλλον δεν είναι.</li></ul>');
@@ -1264,7 +1285,7 @@ async function renderFeed(section, more) {
         return '<button class="chip ' + (f.market === k ? "on" : "") + '" onclick="S.filters.market=\'' + k + '\';renderFeed(\'market\')">' + lab + '</button>';
       }).join("") + '</div>' +
         '<div class="row" style="margin-bottom:12px"><select id="fcat" style="flex:1" onchange="S.filters.cat=this.value;if(this.value===\'Άλλο\')S.filters.search=\'\';renderFeed(\'market\')"><option value="">Όλες οι κατηγορίες</option>' +
-        S.ping.cats.map(function (c) { return '<option value="' + esc(c) + '" ' + (f.cat === c ? "selected" : "") + '>' + (c === "Άλλο" ? "✏️ Άλλο (γράψε εσύ τι)" : esc(c)) + '</option>'; }).join("") + '</select></div>' +
+        S.ping.cats.map(function (c) { return '<option value="' + esc(c) + '" ' + (f.cat === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></div>' +
         (f.cat === "Άλλο" ? '<label style="margin-top:0">✏️ Γράψε εσύ τι ψάχνεις:</label>' : "") +
         '<div class="row" style="margin-bottom:12px"><input type="text" id="srch" style="flex:1' + (f.cat === "Άλλο" ? ';border-color:var(--sun)' : "") + '" placeholder="' + (f.cat === "Άλλο" ? "π.χ. παπαγάλος" : "🔎 Αναζήτηση, π.χ. Πάφος, ψυγείο") + '" value="' + esc(f.search) + '" onkeydown="if(event.key===\'Enter\'){S.filters.search=this.value;renderFeed(\'market\')}"><button class="btn small sky" onclick="S.filters.search=document.getElementById(\'srch\').value;renderFeed(\'market\')">Βρες</button></div>' +
         '<div class="row" style="margin-bottom:12px"><select id="farea" style="flex:1" onchange="S.filters.area=this.value;renderFeed(\'market\')"><option value="">📍 Όλες οι περιοχές</option></select></div>' +
@@ -1296,6 +1317,7 @@ async function renderFeed(section, more) {
       list.innerHTML = '<div class="empty"><div class="e">' + (isM ? "🧺" : isH ? "🤝" : "🌿") + '</div>' + (isM ? "Δεν υπάρχουν ακόμη αγγελίες στο παζάρι της παρέας εδώ." : isH ? (f.help === "Εκδήλωση" ? "Δεν υπάρχουν ακόμη εκδηλώσεις που έρχονται." : "Δεν υπάρχει ακόμη τίποτα στη Γειτονιά εδώ.") : "Δεν υπάρχουν ακόμη αναρτήσεις στην αυλή αυτής της χώρας.") + '<br><button class="btn" style="margin-top:14px" onclick="startNew(\'' + section + '\')">Κάνε την πρώτη!</button></div>';
     }
     r.posts.forEach(function (p) { list.insertAdjacentHTML("beforeend", postHtml(p)); });
+    if (isM && !more && r.posts.length < 3 && ((f.cat && f.cat !== "Άλλο") || f.search)) webLook(f);
     if (r.posts.length) S.oldest = r.posts[r.posts.length - 1].created;
     document.getElementById("morebox").innerHTML = r.posts.length === 15 && !(isH && f.help === "Εκδήλωση") ? '<button class="btn big ghost" onclick="renderFeed(\'' + section + '\',true)">Δείξε περισσότερα</button>' : "";
   } catch (e) { toast(e.message); }
@@ -1380,6 +1402,27 @@ async function delPost(id) {
   try { await api("delete", { body: { id: id } }); closeModal(); var el = document.getElementById("p_" + id); if (el) el.remove(); toast("Σβήστηκε."); refreshMe().then(drawNav); } catch (e) { toast(e.message); }
 }
 async function reportPost(id) { try { await api("report", { body: { id: id, reason: document.getElementById("rreason").value } }); closeModal(); toast("Ευχαριστούμε. Ο διαχειριστής θα το δει."); } catch (e) { toast(e.message); } }
+
+// ---------- η Αυλή ψάχνει και στο διαδίκτυο ----------
+async function webLook(f) {
+  var extra = { "Πουλάω": "πωλείται", "Χαρίζω": "χαρίζεται δωρεάν" }[f.market] || "";
+  var qt = [f.cat && f.cat !== "Άλλο" ? f.cat : "", f.search, f.area, extra, cname(curCountry())].filter(Boolean).join(" ");
+  var box = document.getElementById("morebox"); if (!box) return;
+  var wrap = document.createElement("div"); wrap.id = "webbox"; box.parentNode.insertBefore(wrap, box);
+  wrap.innerHTML = '<div class="card" style="background:#EEF7FF"><b>🌐 Η Αυλή ψάχνει και στο διαδίκτυο…</b></div>';
+  try {
+    var r = await api("websearch", { query: { q: qt } });
+    if (!document.getElementById("webbox")) return;
+    if (!r.results.length) {
+      wrap.innerHTML = r.off && S.me && S.me.is_admin ? '<div class="card hint" style="background:#FFF1B8">🛡️ Για τον διαχειριστή: για να ψάχνει η Αυλή στο διαδίκτυο, χρειάζεται το κλειδί <b>BRAVE_API_KEY</b> στις ρυθμίσεις του Cloudflare.</div>' : "";
+      return;
+    }
+    wrap.innerHTML = '<div class="card" style="background:#EEF7FF"><h3 style="margin:0 0 4px">🌐 Βρήκα και στο διαδίκτυο</h3><div class="hint" style="margin-bottom:8px">Δεν είναι αγγελίες της Αυλής· είναι από άλλες σελίδες. Πρόσεχε: ποτέ προκαταβολή σε άγνωστο.</div>' +
+      r.results.map(function (x) {
+        return '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;color:inherit;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px"><b style="color:var(--sky)">' + esc(x.title) + '</b><div class="hint">' + esc(x.site) + '</div>' + (x.text ? '<div style="font-size:.92em;margin-top:4px">' + esc(x.text) + '</div>' : "") + '</a>';
+      }).join("") + '</div>';
+  } catch (e) { wrap.innerHTML = ""; }
+}
 
 // ---------- αποθηκευμένα, ειδοποιήσεις, λίστες ----------
 async function toggleSave(id, btn) {
