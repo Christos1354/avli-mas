@@ -19,12 +19,18 @@ var AvliCore = (function () {
     "CREATE INDEX IF NOT EXISTS i_posts ON posts(section, created)",
     "CREATE INDEX IF NOT EXISTS i_posts_c ON posts(country, section, created)",
     "CREATE INDEX IF NOT EXISTS i_photos ON photos(post_id)",
-    "CREATE INDEX IF NOT EXISTS i_msg ON messages(to_id, from_id)"
+    "CREATE INDEX IF NOT EXISTS i_msg ON messages(to_id, from_id)",
+    "CREATE TABLE IF NOT EXISTS saved(member_id TEXT, post_id TEXT, created INTEGER, PRIMARY KEY(member_id, post_id))",
+    "CREATE TABLE IF NOT EXISTS alerts(id TEXT PRIMARY KEY, member_id TEXT, country TEXT, kind TEXT, category TEXT, area TEXT, words TEXT, created INTEGER)",
+    "CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, member_id TEXT, post_id TEXT, created INTEGER, seen INTEGER DEFAULT 0, UNIQUE(member_id, post_id))",
+    "CREATE INDEX IF NOT EXISTS i_alerts ON alerts(country)",
+    "CREATE INDEX IF NOT EXISTS i_notes ON notes(member_id, seen)"
   ];
   var ready = false;
   var KINDS_AVLI = ["Σκέψη", "Ποίημα", "Ιστορία", "Φωτογραφία", "Βίντεο", "Συνταγή", "Άλλο"];
   var OLDNAMES = [["Σπίτια","Σπίτι"],["Διαμερίσματα","Διαμέρισμα"],["Οικόπεδα","Οικόπεδο"],["Χωράφια","Χωράφι"],["Έπιπλα","Έπιπλο"],["Ηλεκτρικές συσκευές","Ηλεκτρική συσκευή"],["Είδη σπιτιού","Είδος σπιτιού"],["Ρούχα","Ρούχο"],["Βιβλία","Βιβλίο"],["Αυτοκίνητα","Αυτοκίνητο"],["Υπηρεσίες","Υπηρεσία"],["Άλλα","Άλλο"]];
   var KINDS_MARKET = ["Πουλάω", "Ψάχνω", "Χαρίζω", "Χρειάζομαι"];
+  var KINDS_HELP = ["Χρειάζομαι βοήθεια", "Μπορώ να βοηθήσω", "Εκδήλωση", "Χάθηκε", "Βρέθηκε"];
   var CATS = ["Σπίτι", "Διαμέρισμα", "Οικόπεδο", "Χωράφι", "Έπιπλο", "Ηλεκτρική συσκευή", "Είδος σπιτιού", "Ρούχο", "Βιβλίο", "Αυτοκίνητο", "Κήπος", "Υπηρεσία", "Άλλο"];
 
   function E(status, msg) { var e = new Error(msg); e.status = status; return e; }
@@ -67,7 +73,7 @@ var AvliCore = (function () {
 
   async function init(db) {
     if (ready) return;
-    var cols = ["ALTER TABLE members ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE posts ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE plants ADD COLUMN pname TEXT DEFAULT ''"];
+    var cols = ["ALTER TABLE members ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE posts ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE plants ADD COLUMN pname TEXT DEFAULT ''", "ALTER TABLE posts ADD COLUMN event_at TEXT DEFAULT ''"];
     try { await db.batch(SCHEMA.slice(0, 11).map(function (s) { return db.prepare(s); })); } catch (e) { }
     for (var i = 0; i < cols.length; i++) { try { await db.prepare(cols[i]).run(); } catch (e) { } }
     await db.batch(SCHEMA.map(function (s) { return db.prepare(s); }));
@@ -84,6 +90,8 @@ var AvliCore = (function () {
       q(db, "DELETE FROM reactions WHERE post_id IN (" + old + ")", [now]),
       q(db, "DELETE FROM comments WHERE post_id IN (" + old + ")", [now]),
       q(db, "DELETE FROM reports WHERE post_id IN (" + old + ")", [now]),
+      q(db, "DELETE FROM saved WHERE post_id IN (" + old + ")", [now]),
+      q(db, "DELETE FROM notes WHERE post_id IN (" + old + ")", [now]),
       q(db, "DELETE FROM posts WHERE expires < ?", [now]),
       q(db, "DELETE FROM messages WHERE created < ?", [now - LIFE]),
       q(db, "DELETE FROM requests WHERE status != 'pending' AND created < ?", [now - LIFE]),
@@ -119,17 +127,36 @@ var AvliCore = (function () {
     var photos = await all(db, "SELECT id, post_id FROM photos WHERE post_id IN (" + ph + ") ORDER BY pos", ids);
     var reacts = await all(db, "SELECT post_id, type, COUNT(*) n, SUM(CASE WHEN member_id=? THEN 1 ELSE 0 END) mine FROM reactions WHERE post_id IN (" + ph + ") GROUP BY post_id, type", [me.id].concat(ids));
     var coms = await all(db, "SELECT post_id, COUNT(*) n FROM comments WHERE post_id IN (" + ph + ") GROUP BY post_id", ids);
+    var sv = await all(db, "SELECT post_id FROM saved WHERE member_id=? AND post_id IN (" + ph + ")", [me.id].concat(ids));
     posts.forEach(function (p) {
       p.photos = photos.filter(function (x) { return x.post_id === p.id; }).map(function (x) { return x.id; });
       p.heart = 0; p.candle = 0; p.my_heart = false; p.my_candle = false; p.comments = 0;
       reacts.forEach(function (r) { if (r.post_id === p.id) { p[r.type] = r.n; p["my_" + r.type] = r.mine > 0; } });
       coms.forEach(function (c) { if (c.post_id === p.id) p.comments = c.n; });
       p.mine = p.member_id === me.id;
+      p.saved = sv.some(function (x) { return x.post_id === p.id; });
     });
     return posts;
   }
 
-  var POST_COLS = "p.id,p.member_id,p.section,p.kind,p.category,p.title,p.body,p.price,p.area,p.youtube,p.hidden,p.created,p.expires,p.country,m.name author";
+  // ειδοποιήσεις: όταν μπαίνει νέα αγγελία, βρίσκει όσους την ψάχνουν
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  async function notify(db, p, now) {
+    if (!p || p.section !== "market" || p.hidden) return;
+    var al = await all(db, "SELECT * FROM alerts WHERE country=? AND member_id != ? LIMIT 2000", [p.country, p.member_id]);
+    var std = CATS.slice(0, -1), text = norm([p.title, p.body, p.category, p.area, p.kind].join(" ")), st = [];
+    al.forEach(function (a) {
+      if (a.kind && a.kind !== p.kind) return;
+      if (a.category === "Άλλο" ? std.indexOf(p.category) >= 0 : (a.category && a.category !== p.category)) return;
+      if (a.area && a.area !== p.area) return;
+      var w = norm(a.words).split(/\s+/).filter(Boolean);
+      if (w.some(function (x) { return text.indexOf(x) < 0; })) return;
+      st.push(q(db, "INSERT OR IGNORE INTO notes(id,member_id,post_id,created) VALUES(?,?,?,?)", [rnd(14), a.member_id, p.id, now]));
+    });
+    if (st.length) await db.batch(st);
+  }
+
+  var POST_COLS = "p.id,p.member_id,p.section,p.kind,p.category,p.title,p.body,p.price,p.area,p.youtube,p.hidden,p.created,p.expires,p.country,p.event_at,m.name author";
 
   // ---------------- ΚΥΡΙΑ ΣΥΝΑΡΤΗΣΗ ----------------
   async function handle(method, path, body, key, env, query) {
@@ -143,7 +170,7 @@ var AvliCore = (function () {
     if (path === "ping") {
       var c = await first(db, "SELECT COUNT(*) n FROM members");
       var op = await first(db, "SELECT v FROM meta WHERE k='open'");
-      return { ok: true, founded: c.n > 0, open: !op || op.v === "1", kinds: KINDS_AVLI, market: KINDS_MARKET, cats: CATS };
+      return { ok: true, founded: c.n > 0, open: !op || op.v === "1", kinds: KINDS_AVLI, market: KINDS_MARKET, help: KINDS_HELP, cats: CATS };
     }
     if (path === "setup" && method === "POST") {
       var c2 = await first(db, "SELECT COUNT(*) n FROM members");
@@ -243,6 +270,7 @@ var AvliCore = (function () {
       var expiring = await all(db, "SELECT id, title, body, section, expires FROM posts WHERE member_id=? AND expires < ? ORDER BY expires", [me.id, now + 3 * DAY]);
       var out = pubMe(me); out.unread = unread.n; out.expiring = expiring;
       var ku = await first(db, "SELECT COUNT(*) n FROM kind WHERE to_id=? AND seen=0 AND reported=0", [me.id]); out.kind_unread = ku.n;
+      var nu = await first(db, "SELECT COUNT(*) n FROM notes n JOIN posts p ON p.id=n.post_id WHERE n.member_id=? AND n.seen=0 AND p.hidden=0", [me.id]); out.notes_unread = nu.n;
       var mp2 = await first(db, "SELECT last_day FROM plants WHERE member_id=?", [me.id]);
       out.plant = mp2 ? (mp2.last_day === dayKey(now) ? "ok" : "thirsty") : "none";
       if (me.is_admin) {
@@ -340,19 +368,23 @@ var AvliCore = (function () {
       return { code: nc };
     }
     if (path === "feed") {
-      var sec2 = query.section === "market" ? "market" : "avli";
-      var where = "p.section=? AND m.banned=0 AND (p.hidden=0 OR p.member_id=?)", args = [sec2, me.id];
+      var sec2 = query.section === "market" ? "market" : query.section === "help" ? "help" : "avli", anySec = !!(query.saved || query.only);
+      var where = (anySec ? "1=1" : "p.section=?") + " AND m.banned=0 AND (p.hidden=0 OR p.member_id=?)", args = anySec ? [me.id] : [sec2, me.id];
+      if (query.saved) { where += " AND p.id IN (SELECT post_id FROM saved WHERE member_id=?)"; args.push(me.id); }
+      if (query.only) { where += " AND p.id=?"; args.push(str(query.only, 20)); }
       if (query.country) { where += " AND p.country=?"; args.push(cc(query.country)); }
       if (query.area) { where += " AND p.area=?"; args.push(str(query.area, 60)); }
-      var stdK = sec2 === "market" ? KINDS_MARKET : KINDS_AVLI.slice(0, -1), stdC = CATS.slice(0, -1);
+      var stdK = sec2 === "market" ? KINDS_MARKET : sec2 === "help" ? KINDS_HELP : KINDS_AVLI.slice(0, -1), stdC = CATS.slice(0, -1);
       if (query.kind === "Άλλο") { where += " AND p.kind NOT IN (" + stdK.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdK); }
       else if (query.kind) { where += " AND p.kind=?"; args.push(str(query.kind, 30)); }
       if (query.category === "Άλλο") { where += " AND p.category NOT IN (" + stdC.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdC); }
       else if (query.category) { where += " AND p.category=?"; args.push(str(query.category, 40)); }
       if (query.member) { where += " AND p.member_id=?"; args.push(str(query.member, 20)); }
-      if (query.search) { where += " AND (p.title LIKE ? OR p.body LIKE ? OR p.area LIKE ?)"; var s = "%" + str(query.search, 60) + "%"; args.push(s, s, s); }
-      if (query.before) { where += " AND p.created < ?"; args.push(Number(query.before) || now); }
-      var posts = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE " + where + " ORDER BY p.created DESC LIMIT 15", args);
+      if (query.search) { where += " AND (p.title LIKE ? OR p.body LIKE ? OR p.area LIKE ? OR p.category LIKE ?)"; var s = "%" + str(query.search, 60) + "%"; args.push(s, s, s, s); }
+      var events = !anySec && sec2 === "help" && query.kind === "Εκδήλωση";
+      if (events) { where += " AND p.event_at >= ?"; args.push(dayKey(now)); }
+      else if (query.before) { where += " AND p.created < ?"; args.push(Number(query.before) || now); }
+      var posts = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE " + where + (events ? " ORDER BY p.event_at ASC LIMIT 60" : " ORDER BY p.created DESC LIMIT 15"), args);
       return { posts: await decorate(db, posts, me), now: now };
     }
     if (path === "countries") {
@@ -362,15 +394,45 @@ var AvliCore = (function () {
       var mp = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE p.member_id=? ORDER BY p.created DESC LIMIT 60", [me.id]);
       return { posts: await decorate(db, mp, me), now: now };
     }
+    if (path === "save" && method === "POST") {
+      var sid = str(body.id, 20), sx = await first(db, "SELECT 1 x FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]);
+      if (sx) { await run(db, "DELETE FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]); return { saved: false }; }
+      if (!(await first(db, "SELECT 1 x FROM posts WHERE id=?", [sid]))) throw E(404, "Η ανάρτηση δεν υπάρχει πια.");
+      await run(db, "INSERT INTO saved(member_id,post_id,created) VALUES(?,?,?)", [me.id, sid, now]); return { saved: true };
+    }
+    if (path === "alerts") return { alerts: await all(db, "SELECT id, country, kind, category, area, words, created FROM alerts WHERE member_id=? ORDER BY created DESC", [me.id]) };
+    if (path === "alert" && method === "POST") {
+      var na = await first(db, "SELECT COUNT(*) n FROM alerts WHERE member_id=?", [me.id]);
+      if (na.n >= 20) throw E(400, "Έχεις ήδη 20 ειδοποιήσεις. Σβήσε κάποια στο «🙂 Εγώ».");
+      var aw = str(body.words, 60), ac2 = str(body.category, 40);
+      if (bad(aw, ac2)) throw E(400, BADMSG);
+      await run(db, "INSERT INTO alerts(id,member_id,country,kind,category,area,words,created) VALUES(?,?,?,?,?,?,?,?)", [rnd(12), me.id, cc(body.country, me.country), str(body.kind, 30), ac2, str(body.area, 60), aw, now]);
+      return { ok: true };
+    }
+    if (path === "alert-del" && method === "POST") { await run(db, "DELETE FROM alerts WHERE id=? AND member_id=?", [str(body.id, 20), me.id]); return { ok: true }; }
+    if (path === "notes") {
+      var np = await all(db, "SELECT " + POST_COLS + ", n.seen note_seen FROM notes n JOIN posts p ON p.id=n.post_id JOIN members m ON m.id=p.member_id WHERE n.member_id=? AND p.hidden=0 AND m.banned=0 ORDER BY n.created DESC LIMIT 40", [me.id]);
+      await run(db, "UPDATE notes SET seen=1 WHERE member_id=?", [me.id]);
+      return { posts: await decorate(db, np, me) };
+    }
     if (path === "post" && method === "POST") {
       var today = await first(db, "SELECT COUNT(*) n FROM posts WHERE member_id=? AND created > ?", [me.id, now - DAY]);
       if (today.n >= 20 && !me.is_admin) throw E(429, "Έκανες πολλές αναρτήσεις σήμερα. Συνέχισε αύριο.");
-      var section = body.section === "market" ? "market" : "avli";
+      var section = body.section === "market" ? "market" : body.section === "help" ? "help" : "avli";
       var kind = str(body.kind, 30);
-      var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
-      if (!kind) kind = section === "market" ? "Πουλάω" : "Σκέψη";
+      var okKinds = section === "market" ? KINDS_MARKET : section === "help" ? KINDS_HELP : KINDS_AVLI;
+      if (!kind) kind = section === "market" ? "Πουλάω" : section === "help" ? "Χρειάζομαι βοήθεια" : "Σκέψη";
+      var evAt = section === "help" ? str(body.event_at, 16) : "", life = LIFE;
+      if (evAt && !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(evAt)) evAt = "";
+      if (kind === "Εκδήλωση") {
+        if (!evAt) throw E(400, "Διάλεξε ημερομηνία για την εκδήλωση.");
+        var evT = Date.parse(evAt.slice(0, 10) + "T23:59:00Z");
+        if (evT < now - DAY) throw E(400, "Η ημερομηνία της εκδήλωσης έχει περάσει.");
+        life = Math.min(365 * DAY, Math.max(DAY, evT + DAY - now));
+      }
       if (okKinds.indexOf(kind) < 0 && bad(kind)) throw E(400, BADMSG);
       var cat = section === "market" ? (str(body.category, 40) || "Άλλο") : "";
+      if (cat && CATS.indexOf(cat) < 0 && bad(cat)) throw E(400, BADMSG);
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
       if (yt === null) throw E(400, "Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
@@ -381,11 +443,14 @@ var AvliCore = (function () {
       }
       if (!title && !text && !photos.length && !yt) throw E(400, "Η ανάρτηση είναι άδεια.");
       if (section === "market" && !title) throw E(400, "Γράψε τίτλο για την αγγελία.");
+      if (section === "help" && !title) throw E(400, "Γράψε έναν τίτλο, π.χ. «Χρειάζομαι βοήθεια με τα ψώνια».");
       var pid = rnd(12), pending = !!(!me.is_admin && (bad(title, text, body.price, body.area) || ((photos.length || yt) && now - me.created < 7 * DAY)));
+      var pcountry = cc(body.country, me.country), parea = str(body.area, 60);
       var stmts = [q(db, "INSERT INTO posts(id,member_id,section,kind,category,title,body,price,area,youtube,created,expires,country) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [pid, me.id, section, kind, cat, title, text, kind === "Χαρίζω" ? "Δωρεάν" : str(body.price, 40), str(body.area, 60), yt || "", now, now + LIFE, cc(body.country, me.country)]), q(db, "UPDATE posts SET hidden=? WHERE id=?", [pending ? 2 : 0, pid])];
+        [pid, me.id, section, kind, cat, title, text, section !== "market" ? "" : kind === "Χαρίζω" ? "Δωρεάν" : str(body.price, 40), parea, yt || "", now, now + life, pcountry]), q(db, "UPDATE posts SET hidden=?, event_at=? WHERE id=?", [pending ? 2 : 0, evAt, pid])];
       photos.forEach(function (d, i) { stmts.push(q(db, "INSERT INTO photos(id,post_id,pos,data) VALUES(?,?,?,?)", [rnd(14), pid, i, d])); });
       await db.batch(stmts);
+      if (!pending) await notify(db, { id: pid, section: section, kind: kind, category: cat, title: title, body: text, area: parea, country: pcountry, member_id: me.id, hidden: 0 }, now);
       return { id: pid, pending: pending };
     }
     var pidq = str(body.id || query.id, 20);
@@ -397,7 +462,7 @@ var AvliCore = (function () {
     }
     if (path === "delete" && method === "POST") {
       var p2 = await getPost(); if (p2.member_id !== me.id && !me.is_admin) throw E(403, "Δεν μπορείς να τη σβήσεις.");
-      await db.batch(["photos", "reactions", "comments", "reports"].map(function (t) { return q(db, "DELETE FROM " + t + " WHERE post_id=?", [pidq]); })
+      await db.batch(["photos", "reactions", "comments", "reports", "saved", "notes"].map(function (t) { return q(db, "DELETE FROM " + t + " WHERE post_id=?", [pidq]); })
         .concat([q(db, "DELETE FROM posts WHERE id=?", [pidq])]));
       return { ok: true };
     }
@@ -481,7 +546,7 @@ var AvliCore = (function () {
         return { code: ac };
       }
       if (path === "admin/open") { await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('open',?)", [body.on ? "1" : "0"]); return { ok: true }; }
-      if (path === "admin/approve-post") { await run(db, "UPDATE posts SET hidden=0 WHERE id=?", [target]); return { ok: true }; }
+      if (path === "admin/approve-post") { await run(db, "UPDATE posts SET hidden=0 WHERE id=?", [target]); await notify(db, await first(db, "SELECT * FROM posts WHERE id=?", [target]), now); return { ok: true }; }
       if (path === "admin/kind-del") { await run(db, "DELETE FROM kind WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/kind-ok") { await run(db, "UPDATE kind SET reported=0 WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/reject") { await run(db, "UPDATE requests SET status='rejected' WHERE id=?", [target]); return { ok: true }; }

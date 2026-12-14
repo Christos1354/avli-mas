@@ -45,6 +45,9 @@ textarea{min-height:130px;resize:vertical}
 .avatar{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:1.2em;flex:none;cursor:pointer}
 .who{font-weight:800;cursor:pointer}.when{color:var(--soft);font-size:.8em}
 .badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:.78em;font-weight:800;color:#fff;background:var(--sky)}
+.b-Μπορώ{background:var(--olive)}.b-Εκδήλωση{background:#E08A00}.b-Χάθηκε{background:#D9534F}.b-Βρέθηκε{background:var(--olive)}
+.evdate{display:inline-block;background:#FFF1D6;border:2px solid #F5C77E;border-radius:12px;padding:6px 12px;font-weight:800;margin:6px 0}
+.btn.rec{background:#D9534F!important;color:#fff!important;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.65}}
 .b-Πουλάω{background:var(--terra)}.b-Ψάχνω{background:var(--sky)}.b-Χαρίζω{background:var(--olive)}.b-Χρειάζομαι{background:var(--plum)}
 .b-Ποίημα{background:var(--plum)}.b-Ιστορία{background:#C0763F}.b-Σκέψη{background:var(--sky)}.b-Φωτογραφίες,.b-Φωτογραφία{background:var(--olive)}.b-Βίντεο{background:#D9534F}.b-Συνταγή{background:#E0A030}
 .title{font-size:1.2em;font-weight:800;margin:8px 0 4px}
@@ -181,7 +184,7 @@ input[type=range]{width:100%;height:36px;accent-color:var(--olive)}
 </head>
 <body>
 <header>
-  <div class="htabs"><button class="htab on" id="tabAvli" onclick="goHome()">🏡 Η Αυλή μας</button><button class="htab" id="tabMarket" onclick="goMarket()">🧺 Το Παζάρι της παρέας</button></div>
+  <div class="htabs"><button class="htab on" id="tabAvli" onclick="goHome()">🏡 Η Αυλή μας</button><button class="htab" id="tabMarket" onclick="goMarket()">🧺 Το Παζάρι της παρέας</button><button class="htab" id="tabHelp" onclick="goHelp()">🤝 Η Γειτονιά</button></div>
   <button class="hbtn" onclick="pickLang()" title="Γλώσσα">🌐</button>
   <button class="hbtn" onclick="openInfo()" title="Οδηγός">ℹ️</button>
 </header>
@@ -211,12 +214,18 @@ var AvliCore = (function () {
     "CREATE INDEX IF NOT EXISTS i_posts ON posts(section, created)",
     "CREATE INDEX IF NOT EXISTS i_posts_c ON posts(country, section, created)",
     "CREATE INDEX IF NOT EXISTS i_photos ON photos(post_id)",
-    "CREATE INDEX IF NOT EXISTS i_msg ON messages(to_id, from_id)"
+    "CREATE INDEX IF NOT EXISTS i_msg ON messages(to_id, from_id)",
+    "CREATE TABLE IF NOT EXISTS saved(member_id TEXT, post_id TEXT, created INTEGER, PRIMARY KEY(member_id, post_id))",
+    "CREATE TABLE IF NOT EXISTS alerts(id TEXT PRIMARY KEY, member_id TEXT, country TEXT, kind TEXT, category TEXT, area TEXT, words TEXT, created INTEGER)",
+    "CREATE TABLE IF NOT EXISTS notes(id TEXT PRIMARY KEY, member_id TEXT, post_id TEXT, created INTEGER, seen INTEGER DEFAULT 0, UNIQUE(member_id, post_id))",
+    "CREATE INDEX IF NOT EXISTS i_alerts ON alerts(country)",
+    "CREATE INDEX IF NOT EXISTS i_notes ON notes(member_id, seen)"
   ];
   var ready = false;
   var KINDS_AVLI = ["Σκέψη", "Ποίημα", "Ιστορία", "Φωτογραφία", "Βίντεο", "Συνταγή", "Άλλο"];
   var OLDNAMES = [["Σπίτια","Σπίτι"],["Διαμερίσματα","Διαμέρισμα"],["Οικόπεδα","Οικόπεδο"],["Χωράφια","Χωράφι"],["Έπιπλα","Έπιπλο"],["Ηλεκτρικές συσκευές","Ηλεκτρική συσκευή"],["Είδη σπιτιού","Είδος σπιτιού"],["Ρούχα","Ρούχο"],["Βιβλία","Βιβλίο"],["Αυτοκίνητα","Αυτοκίνητο"],["Υπηρεσίες","Υπηρεσία"],["Άλλα","Άλλο"]];
   var KINDS_MARKET = ["Πουλάω", "Ψάχνω", "Χαρίζω", "Χρειάζομαι"];
+  var KINDS_HELP = ["Χρειάζομαι βοήθεια", "Μπορώ να βοηθήσω", "Εκδήλωση", "Χάθηκε", "Βρέθηκε"];
   var CATS = ["Σπίτι", "Διαμέρισμα", "Οικόπεδο", "Χωράφι", "Έπιπλο", "Ηλεκτρική συσκευή", "Είδος σπιτιού", "Ρούχο", "Βιβλίο", "Αυτοκίνητο", "Κήπος", "Υπηρεσία", "Άλλο"];
 
   function E(status, msg) { var e = new Error(msg); e.status = status; return e; }
@@ -259,7 +268,7 @@ var AvliCore = (function () {
 
   async function init(db) {
     if (ready) return;
-    var cols = ["ALTER TABLE members ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE posts ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE plants ADD COLUMN pname TEXT DEFAULT ''"];
+    var cols = ["ALTER TABLE members ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE posts ADD COLUMN country TEXT DEFAULT 'CY'", "ALTER TABLE plants ADD COLUMN pname TEXT DEFAULT ''", "ALTER TABLE posts ADD COLUMN event_at TEXT DEFAULT ''"];
     try { await db.batch(SCHEMA.slice(0, 11).map(function (s) { return db.prepare(s); })); } catch (e) { }
     for (var i = 0; i < cols.length; i++) { try { await db.prepare(cols[i]).run(); } catch (e) { } }
     await db.batch(SCHEMA.map(function (s) { return db.prepare(s); }));
@@ -276,6 +285,8 @@ var AvliCore = (function () {
       q(db, "DELETE FROM reactions WHERE post_id IN (" + old + ")", [now]),
       q(db, "DELETE FROM comments WHERE post_id IN (" + old + ")", [now]),
       q(db, "DELETE FROM reports WHERE post_id IN (" + old + ")", [now]),
+      q(db, "DELETE FROM saved WHERE post_id IN (" + old + ")", [now]),
+      q(db, "DELETE FROM notes WHERE post_id IN (" + old + ")", [now]),
       q(db, "DELETE FROM posts WHERE expires < ?", [now]),
       q(db, "DELETE FROM messages WHERE created < ?", [now - LIFE]),
       q(db, "DELETE FROM requests WHERE status != 'pending' AND created < ?", [now - LIFE]),
@@ -311,17 +322,36 @@ var AvliCore = (function () {
     var photos = await all(db, "SELECT id, post_id FROM photos WHERE post_id IN (" + ph + ") ORDER BY pos", ids);
     var reacts = await all(db, "SELECT post_id, type, COUNT(*) n, SUM(CASE WHEN member_id=? THEN 1 ELSE 0 END) mine FROM reactions WHERE post_id IN (" + ph + ") GROUP BY post_id, type", [me.id].concat(ids));
     var coms = await all(db, "SELECT post_id, COUNT(*) n FROM comments WHERE post_id IN (" + ph + ") GROUP BY post_id", ids);
+    var sv = await all(db, "SELECT post_id FROM saved WHERE member_id=? AND post_id IN (" + ph + ")", [me.id].concat(ids));
     posts.forEach(function (p) {
       p.photos = photos.filter(function (x) { return x.post_id === p.id; }).map(function (x) { return x.id; });
       p.heart = 0; p.candle = 0; p.my_heart = false; p.my_candle = false; p.comments = 0;
       reacts.forEach(function (r) { if (r.post_id === p.id) { p[r.type] = r.n; p["my_" + r.type] = r.mine > 0; } });
       coms.forEach(function (c) { if (c.post_id === p.id) p.comments = c.n; });
       p.mine = p.member_id === me.id;
+      p.saved = sv.some(function (x) { return x.post_id === p.id; });
     });
     return posts;
   }
 
-  var POST_COLS = "p.id,p.member_id,p.section,p.kind,p.category,p.title,p.body,p.price,p.area,p.youtube,p.hidden,p.created,p.expires,p.country,m.name author";
+  // ειδοποιήσεις: όταν μπαίνει νέα αγγελία, βρίσκει όσους την ψάχνουν
+  function norm(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+  async function notify(db, p, now) {
+    if (!p || p.section !== "market" || p.hidden) return;
+    var al = await all(db, "SELECT * FROM alerts WHERE country=? AND member_id != ? LIMIT 2000", [p.country, p.member_id]);
+    var std = CATS.slice(0, -1), text = norm([p.title, p.body, p.category, p.area, p.kind].join(" ")), st = [];
+    al.forEach(function (a) {
+      if (a.kind && a.kind !== p.kind) return;
+      if (a.category === "Άλλο" ? std.indexOf(p.category) >= 0 : (a.category && a.category !== p.category)) return;
+      if (a.area && a.area !== p.area) return;
+      var w = norm(a.words).split(/\s+/).filter(Boolean);
+      if (w.some(function (x) { return text.indexOf(x) < 0; })) return;
+      st.push(q(db, "INSERT OR IGNORE INTO notes(id,member_id,post_id,created) VALUES(?,?,?,?)", [rnd(14), a.member_id, p.id, now]));
+    });
+    if (st.length) await db.batch(st);
+  }
+
+  var POST_COLS = "p.id,p.member_id,p.section,p.kind,p.category,p.title,p.body,p.price,p.area,p.youtube,p.hidden,p.created,p.expires,p.country,p.event_at,m.name author";
 
   // ---------------- ΚΥΡΙΑ ΣΥΝΑΡΤΗΣΗ ----------------
   async function handle(method, path, body, key, env, query) {
@@ -335,7 +365,7 @@ var AvliCore = (function () {
     if (path === "ping") {
       var c = await first(db, "SELECT COUNT(*) n FROM members");
       var op = await first(db, "SELECT v FROM meta WHERE k='open'");
-      return { ok: true, founded: c.n > 0, open: !op || op.v === "1", kinds: KINDS_AVLI, market: KINDS_MARKET, cats: CATS };
+      return { ok: true, founded: c.n > 0, open: !op || op.v === "1", kinds: KINDS_AVLI, market: KINDS_MARKET, help: KINDS_HELP, cats: CATS };
     }
     if (path === "setup" && method === "POST") {
       var c2 = await first(db, "SELECT COUNT(*) n FROM members");
@@ -435,6 +465,7 @@ var AvliCore = (function () {
       var expiring = await all(db, "SELECT id, title, body, section, expires FROM posts WHERE member_id=? AND expires < ? ORDER BY expires", [me.id, now + 3 * DAY]);
       var out = pubMe(me); out.unread = unread.n; out.expiring = expiring;
       var ku = await first(db, "SELECT COUNT(*) n FROM kind WHERE to_id=? AND seen=0 AND reported=0", [me.id]); out.kind_unread = ku.n;
+      var nu = await first(db, "SELECT COUNT(*) n FROM notes n JOIN posts p ON p.id=n.post_id WHERE n.member_id=? AND n.seen=0 AND p.hidden=0", [me.id]); out.notes_unread = nu.n;
       var mp2 = await first(db, "SELECT last_day FROM plants WHERE member_id=?", [me.id]);
       out.plant = mp2 ? (mp2.last_day === dayKey(now) ? "ok" : "thirsty") : "none";
       if (me.is_admin) {
@@ -532,19 +563,23 @@ var AvliCore = (function () {
       return { code: nc };
     }
     if (path === "feed") {
-      var sec2 = query.section === "market" ? "market" : "avli";
-      var where = "p.section=? AND m.banned=0 AND (p.hidden=0 OR p.member_id=?)", args = [sec2, me.id];
+      var sec2 = query.section === "market" ? "market" : query.section === "help" ? "help" : "avli", anySec = !!(query.saved || query.only);
+      var where = (anySec ? "1=1" : "p.section=?") + " AND m.banned=0 AND (p.hidden=0 OR p.member_id=?)", args = anySec ? [me.id] : [sec2, me.id];
+      if (query.saved) { where += " AND p.id IN (SELECT post_id FROM saved WHERE member_id=?)"; args.push(me.id); }
+      if (query.only) { where += " AND p.id=?"; args.push(str(query.only, 20)); }
       if (query.country) { where += " AND p.country=?"; args.push(cc(query.country)); }
       if (query.area) { where += " AND p.area=?"; args.push(str(query.area, 60)); }
-      var stdK = sec2 === "market" ? KINDS_MARKET : KINDS_AVLI.slice(0, -1), stdC = CATS.slice(0, -1);
+      var stdK = sec2 === "market" ? KINDS_MARKET : sec2 === "help" ? KINDS_HELP : KINDS_AVLI.slice(0, -1), stdC = CATS.slice(0, -1);
       if (query.kind === "Άλλο") { where += " AND p.kind NOT IN (" + stdK.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdK); }
       else if (query.kind) { where += " AND p.kind=?"; args.push(str(query.kind, 30)); }
       if (query.category === "Άλλο") { where += " AND p.category NOT IN (" + stdC.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdC); }
       else if (query.category) { where += " AND p.category=?"; args.push(str(query.category, 40)); }
       if (query.member) { where += " AND p.member_id=?"; args.push(str(query.member, 20)); }
-      if (query.search) { where += " AND (p.title LIKE ? OR p.body LIKE ? OR p.area LIKE ?)"; var s = "%" + str(query.search, 60) + "%"; args.push(s, s, s); }
-      if (query.before) { where += " AND p.created < ?"; args.push(Number(query.before) || now); }
-      var posts = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE " + where + " ORDER BY p.created DESC LIMIT 15", args);
+      if (query.search) { where += " AND (p.title LIKE ? OR p.body LIKE ? OR p.area LIKE ? OR p.category LIKE ?)"; var s = "%" + str(query.search, 60) + "%"; args.push(s, s, s, s); }
+      var events = !anySec && sec2 === "help" && query.kind === "Εκδήλωση";
+      if (events) { where += " AND p.event_at >= ?"; args.push(dayKey(now)); }
+      else if (query.before) { where += " AND p.created < ?"; args.push(Number(query.before) || now); }
+      var posts = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE " + where + (events ? " ORDER BY p.event_at ASC LIMIT 60" : " ORDER BY p.created DESC LIMIT 15"), args);
       return { posts: await decorate(db, posts, me), now: now };
     }
     if (path === "countries") {
@@ -554,15 +589,45 @@ var AvliCore = (function () {
       var mp = await all(db, "SELECT " + POST_COLS + " FROM posts p JOIN members m ON m.id=p.member_id WHERE p.member_id=? ORDER BY p.created DESC LIMIT 60", [me.id]);
       return { posts: await decorate(db, mp, me), now: now };
     }
+    if (path === "save" && method === "POST") {
+      var sid = str(body.id, 20), sx = await first(db, "SELECT 1 x FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]);
+      if (sx) { await run(db, "DELETE FROM saved WHERE member_id=? AND post_id=?", [me.id, sid]); return { saved: false }; }
+      if (!(await first(db, "SELECT 1 x FROM posts WHERE id=?", [sid]))) throw E(404, "Η ανάρτηση δεν υπάρχει πια.");
+      await run(db, "INSERT INTO saved(member_id,post_id,created) VALUES(?,?,?)", [me.id, sid, now]); return { saved: true };
+    }
+    if (path === "alerts") return { alerts: await all(db, "SELECT id, country, kind, category, area, words, created FROM alerts WHERE member_id=? ORDER BY created DESC", [me.id]) };
+    if (path === "alert" && method === "POST") {
+      var na = await first(db, "SELECT COUNT(*) n FROM alerts WHERE member_id=?", [me.id]);
+      if (na.n >= 20) throw E(400, "Έχεις ήδη 20 ειδοποιήσεις. Σβήσε κάποια στο «🙂 Εγώ».");
+      var aw = str(body.words, 60), ac2 = str(body.category, 40);
+      if (bad(aw, ac2)) throw E(400, BADMSG);
+      await run(db, "INSERT INTO alerts(id,member_id,country,kind,category,area,words,created) VALUES(?,?,?,?,?,?,?,?)", [rnd(12), me.id, cc(body.country, me.country), str(body.kind, 30), ac2, str(body.area, 60), aw, now]);
+      return { ok: true };
+    }
+    if (path === "alert-del" && method === "POST") { await run(db, "DELETE FROM alerts WHERE id=? AND member_id=?", [str(body.id, 20), me.id]); return { ok: true }; }
+    if (path === "notes") {
+      var np = await all(db, "SELECT " + POST_COLS + ", n.seen note_seen FROM notes n JOIN posts p ON p.id=n.post_id JOIN members m ON m.id=p.member_id WHERE n.member_id=? AND p.hidden=0 AND m.banned=0 ORDER BY n.created DESC LIMIT 40", [me.id]);
+      await run(db, "UPDATE notes SET seen=1 WHERE member_id=?", [me.id]);
+      return { posts: await decorate(db, np, me) };
+    }
     if (path === "post" && method === "POST") {
       var today = await first(db, "SELECT COUNT(*) n FROM posts WHERE member_id=? AND created > ?", [me.id, now - DAY]);
       if (today.n >= 20 && !me.is_admin) throw E(429, "Έκανες πολλές αναρτήσεις σήμερα. Συνέχισε αύριο.");
-      var section = body.section === "market" ? "market" : "avli";
+      var section = body.section === "market" ? "market" : body.section === "help" ? "help" : "avli";
       var kind = str(body.kind, 30);
-      var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
-      if (!kind) kind = section === "market" ? "Πουλάω" : "Σκέψη";
+      var okKinds = section === "market" ? KINDS_MARKET : section === "help" ? KINDS_HELP : KINDS_AVLI;
+      if (!kind) kind = section === "market" ? "Πουλάω" : section === "help" ? "Χρειάζομαι βοήθεια" : "Σκέψη";
+      var evAt = section === "help" ? str(body.event_at, 16) : "", life = LIFE;
+      if (evAt && !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/.test(evAt)) evAt = "";
+      if (kind === "Εκδήλωση") {
+        if (!evAt) throw E(400, "Διάλεξε ημερομηνία για την εκδήλωση.");
+        var evT = Date.parse(evAt.slice(0, 10) + "T23:59:00Z");
+        if (evT < now - DAY) throw E(400, "Η ημερομηνία της εκδήλωσης έχει περάσει.");
+        life = Math.min(365 * DAY, Math.max(DAY, evT + DAY - now));
+      }
       if (okKinds.indexOf(kind) < 0 && bad(kind)) throw E(400, BADMSG);
       var cat = section === "market" ? (str(body.category, 40) || "Άλλο") : "";
+      if (cat && CATS.indexOf(cat) < 0 && bad(cat)) throw E(400, BADMSG);
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
       if (yt === null) throw E(400, "Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
@@ -573,11 +638,14 @@ var AvliCore = (function () {
       }
       if (!title && !text && !photos.length && !yt) throw E(400, "Η ανάρτηση είναι άδεια.");
       if (section === "market" && !title) throw E(400, "Γράψε τίτλο για την αγγελία.");
+      if (section === "help" && !title) throw E(400, "Γράψε έναν τίτλο, π.χ. «Χρειάζομαι βοήθεια με τα ψώνια».");
       var pid = rnd(12), pending = !!(!me.is_admin && (bad(title, text, body.price, body.area) || ((photos.length || yt) && now - me.created < 7 * DAY)));
+      var pcountry = cc(body.country, me.country), parea = str(body.area, 60);
       var stmts = [q(db, "INSERT INTO posts(id,member_id,section,kind,category,title,body,price,area,youtube,created,expires,country) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        [pid, me.id, section, kind, cat, title, text, kind === "Χαρίζω" ? "Δωρεάν" : str(body.price, 40), str(body.area, 60), yt || "", now, now + LIFE, cc(body.country, me.country)]), q(db, "UPDATE posts SET hidden=? WHERE id=?", [pending ? 2 : 0, pid])];
+        [pid, me.id, section, kind, cat, title, text, section !== "market" ? "" : kind === "Χαρίζω" ? "Δωρεάν" : str(body.price, 40), parea, yt || "", now, now + life, pcountry]), q(db, "UPDATE posts SET hidden=?, event_at=? WHERE id=?", [pending ? 2 : 0, evAt, pid])];
       photos.forEach(function (d, i) { stmts.push(q(db, "INSERT INTO photos(id,post_id,pos,data) VALUES(?,?,?,?)", [rnd(14), pid, i, d])); });
       await db.batch(stmts);
+      if (!pending) await notify(db, { id: pid, section: section, kind: kind, category: cat, title: title, body: text, area: parea, country: pcountry, member_id: me.id, hidden: 0 }, now);
       return { id: pid, pending: pending };
     }
     var pidq = str(body.id || query.id, 20);
@@ -589,7 +657,7 @@ var AvliCore = (function () {
     }
     if (path === "delete" && method === "POST") {
       var p2 = await getPost(); if (p2.member_id !== me.id && !me.is_admin) throw E(403, "Δεν μπορείς να τη σβήσεις.");
-      await db.batch(["photos", "reactions", "comments", "reports"].map(function (t) { return q(db, "DELETE FROM " + t + " WHERE post_id=?", [pidq]); })
+      await db.batch(["photos", "reactions", "comments", "reports", "saved", "notes"].map(function (t) { return q(db, "DELETE FROM " + t + " WHERE post_id=?", [pidq]); })
         .concat([q(db, "DELETE FROM posts WHERE id=?", [pidq])]));
       return { ok: true };
     }
@@ -673,7 +741,7 @@ var AvliCore = (function () {
         return { code: ac };
       }
       if (path === "admin/open") { await run(db, "INSERT OR REPLACE INTO meta(k,v) VALUES('open',?)", [body.on ? "1" : "0"]); return { ok: true }; }
-      if (path === "admin/approve-post") { await run(db, "UPDATE posts SET hidden=0 WHERE id=?", [target]); return { ok: true }; }
+      if (path === "admin/approve-post") { await run(db, "UPDATE posts SET hidden=0 WHERE id=?", [target]); await notify(db, await first(db, "SELECT * FROM posts WHERE id=?", [target]), now); return { ok: true }; }
       if (path === "admin/kind-del") { await run(db, "DELETE FROM kind WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/kind-ok") { await run(db, "UPDATE kind SET reported=0 WHERE id=?", [target]); return { ok: true }; }
       if (path === "admin/reject") { await run(db, "UPDATE requests SET status='rejected' WHERE id=?", [target]); return { ok: true }; }
@@ -693,9 +761,9 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "14-12-2026 17:55";
+var VERSION = "14-12-2026 19:00";
 var DAY = 86400000;
-var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
+var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", help: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
 
 // ---------- περιοχές ανά χώρα ----------
@@ -984,7 +1052,10 @@ function render() {
   var v = S.view;
   setHeader(v);
   window.scrollTo(0, 0);
-  if (v === "avli" || v === "market") return renderFeed(v);
+  if (DICT) { try { DICT.stop(); } catch (e) { } }
+  if (v === "avli" || v === "market" || v === "help") return renderFeed(v);
+  if (v === "saved") return renderList("⭐ Τα αποθηκευμένα μου", function () { return api("feed", { query: { saved: 1 } }); }, "Δεν έχεις αποθηκεύσει τίποτα ακόμη.<br>Πάτα το ☆ κάτω από μια ανάρτηση ή αγγελία για να την κρατήσεις εδώ.");
+  if (v === "notes") return renderList("🔔 Νέες αγγελίες για σένα", function () { return api("notes"); }, "Δεν υπάρχουν νέες αγγελίες που να ταιριάζουν με όσα ψάχνεις.", true);
   if (v !== "relax") rxClear();
   if (v === "relax") return renderRelax();
   if (v === "garden") return renderGarden();
@@ -996,11 +1067,13 @@ function render() {
   if (v === "admin") return renderAdmin();
 }
 function go(v) { S.info = false; if (v === "relax" && S.view === "relax") S.relaxSub = null; S.view = v; render(); }
-function goHome() { closeModal(); S.info = false; S.draft = null; S.filters = { avli: "", market: "", cat: "", search: "", area: "" }; S.view = "avli"; render(); }
+function goHome() { closeModal(); S.info = false; S.draft = null; S.filters = { avli: "", market: "", help: "", cat: "", search: "", area: "" }; S.view = "avli"; render(); }
 function setHeader(v) {
   document.getElementById("tabAvli").classList.toggle("on", v === "avli");
   document.getElementById("tabMarket").classList.toggle("on", v === "market");
+  document.getElementById("tabHelp").classList.toggle("on", v === "help");
 }
+function goHelp() { closeModal(); S.info = false; S.draft = null; S.view = "help"; if (!S.me) { toast("Γράψε πρώτα το όνομά σου για να μπεις 🌻"); } render(); }
 function goMarket() { closeModal(); S.info = false; S.draft = null; S.view = "market"; if (!S.me) { toast("Γράψε πρώτα το όνομά σου για να μπεις 🌻"); } render(); }
 function openInfo() { closeModal(); S.info = true; render(); }
 function closeInfo() { S.info = false; render(); }
@@ -1013,7 +1086,7 @@ function drawNav() {
     if (it[0] === "garden" && me.plant && me.plant !== "ok") dot = '<span class="dot" style="background:#3E8FC4">💧</span>';
     if (it[0] === "msgs" && me.unread) dot = '<span class="dot">' + me.unread + '</span>';
     if (it[0] === "admin" && me.admin_todo) dot = '<span class="dot">' + me.admin_todo + '</span>';
-    if (it[0] === "me" && me.expiring && me.expiring.length) dot = '<span class="dot">!</span>';
+    if (it[0] === "me" && ((me.expiring && me.expiring.length) || me.notes_unread)) dot = '<span class="dot">' + (me.notes_unread ? "🔔" : "!") + '</span>';
     var on = S.view === it[0] || (it[0] === "msgs" && S.view === "thread");
     return '<button class="' + (on ? "on " : "") + (it[0] === "new" ? "plus" : "") + '" onclick="go(\'' + it[0] + '\')"><span class="ic">' + it[1] + '</span>' + it[2] + dot + '</button>';
   }).join("");
@@ -1032,6 +1105,10 @@ function renderInfo() {
   h += sec("🌐", "Η Αυλή στη γλώσσα σου", '<p>Η Αυλή ανοίγει μόνη της στη γλώσσα του κινητού σου. Για να αλλάξεις γλώσσα, πάτησε το <b>🌐</b> πάνω δεξιά.</p><p>Κάτω από κάθε ανάρτηση υπάρχει το <b>«🌐 Μετάφραση»</b>: έτσι διαβάζεις στη γλώσσα σου ό,τι έγραψε ένας φίλος σε άλλη γλώσσα.</p>');
   h += sec("🌍", "Αυλές σε όλες τις χώρες", '<p>Κάθε χώρα έχει τη <b>δική της αυλή</b> και το δικό της παζάρι, για να βλέπεις αναρτήσεις και αγγελίες από τον τόπο σου. Τα μέλη είναι κοινά σε όλες.</p><p>Στην κορυφή της Αυλής πατάς <b>«🌍 αλλαγή»</b> και διαλέγεις χώρα. Ό,τι δημοσιεύσεις μπαίνει στην αυλή της χώρας που βλέπεις εκείνη τη στιγμή. Τη χώρα όπου ζεις την ορίζεις στο «🙂 Εγώ».</p>');
   h += sec("🧺", "Το παζάρι της παρέας στην αυλή μας", '<p>Τέσσερις επιλογές: <b>🏷️ Πουλάω, 🔍 Ψάχνω, 🎁 Χαρίζω, 🙋 Χρειάζομαι</b>. Υπάρχουν κατηγορίες (σπίτια, διαμερίσματα, οικόπεδα, χωράφια, έπιπλα, είδη σπιτιού κ.ά.) και αναζήτηση.</p><p>Με το «✉️ Μήνυμα» μιλάς ιδιωτικά με τον κάτοχο της αγγελίας. <b>Τα χρήματα δεν περνούν από την Αυλή.</b> Συμφωνείτε απευθείας μεταξύ σας.</p>');
+  h += sec("🤝", "Η Γειτονιά", '<p>Πάνω πάτα <b>🤝 Η Γειτονιά</b>. Εδώ βοηθάμε ο ένας τον άλλο:</p><ul style="padding-left:22px"><li><b>🙋 Χρειάζομαι βοήθεια</b>: ψώνια, μια μεταφορά στον γιατρό, ένα μικρό μερεμέτι, λίγη συντροφιά.</li><li><b>🤝 Μπορώ να βοηθήσω</b>: πες τι μπορείς να προσφέρεις.</li><li><b>📅 Εκδηλώσεις</b>: πανηγύρια, βόλτες, συναντήσεις, με ημερομηνία και ώρα. Φαίνονται με τη σειρά, οι πιο κοντινές πρώτες, και σβήνονται μόνες τους μόλις περάσουν.</li><li><b>🔎 Χάθηκε / 🙌 Βρέθηκε</b>: κλειδιά, ζωάκια, πράγματα.</li></ul><p>Με το «✉️ Μήνυμα» μιλάς ιδιωτικά με όποιον έγραψε.</p>');
+  h += sec("🔔", "Ειδοποιήσεις και αποθηκευμένα", '<p><b>🔔 Ειδοποίηση:</b> στο Παζάρι διάλεξε τι ψάχνεις (π.χ. Οικόπεδο, Πάφος) και πάτα «🔔 Ειδοποίησέ με». Όταν μπει νέα τέτοια αγγελία, θα τη δεις με ένα 🔔 μόλις ανοίξεις την Αυλή.</p><p><b>⭐ Αποθήκευση:</b> πάτα το ☆ κάτω από μια ανάρτηση ή αγγελία. Τα βρίσκεις όλα στο «🙂 Εγώ».</p>');
+  h += sec("🎙️", "Μίλησε αντί να γράφεις", '<p>Όταν γράφεις ανάρτηση, πάτα <b>🎙️ Μίλησε αντί να γράφεις</b> και μίλα ήρεμα. Ό,τι λες γράφεται μόνο του. Πάτα ξανά για να σταματήσεις. Την πρώτη φορά το κινητό θα ζητήσει άδεια για το μικρόφωνο.</p>');
+  h += sec("📲", "Η Αυλή στην οθόνη του κινητού", '<p>Στο «🙂 Εγώ» πάτα <b>📲 Δείξε μου πώς</b> και η Αυλή μπαίνει στην αρχική οθόνη του κινητού σου, για να ανοίγει με ένα πάτημα, σαν κανονική εφαρμογή.</p>');
   h += sec("🛡️", "Ασφάλεια στις ανταλλαγές", '<ul style="padding-left:22px"><li>Ποτέ προκαταβολή σε άγνωστο.</li><li>Συνάντηση σε δημόσιο χώρο, καλύτερα με συνοδεία.</li><li>Για ακίνητα: πρώτα έλεγχος τίτλου στο Κτηματολόγιο και δικηγόρος, μετά οποιαδήποτε πληρωμή.</li><li>Ποτέ κωδικούς τράπεζας ή στοιχεία κάρτας σε μήνυμα.</li><li>Αν κάτι φαίνεται πολύ καλό για να είναι αληθινό, μάλλον δεν είναι.</li></ul>');
   h += sec("⏳", "Γιατί σβήνονται όλα σε 30 ημέρες", '<p>Για να μένει η Αυλή ελαφριά, καθαρή και επίκαιρη. Τρεις ημέρες πριν σβηστεί κάτι δικό σου, βλέπεις ειδοποίηση και μπορείς να πατήσεις <b>«Ανανέωση»</b> για άλλες 30 ημέρες. Τα μηνύματα σβήνονται κι αυτά μετά από 30 ημέρες.</p><p class="hint">Κράτα πάντα τα πρωτότυπα των φωτογραφιών σου στο κινητό σου.</p>');
   h += sec("🎟️", "Προσκλήσεις", '<p>Θέλεις να φέρεις φίλους στην Αυλή; Κάθε μέλος μπορεί να στείλει <b>όσες προσκλήσεις θέλει</b>. Στο «🙂 Εγώ» πατάς «Νέα πρόσκληση» και τη στέλνεις με Viber, WhatsApp ή μήνυμα. Κάλεσε μόνο ανθρώπους που εμπιστεύεσαι· η Αυλή θυμάται ποιος κάλεσε ποιον.</p>');
@@ -1178,18 +1255,27 @@ function tipsHtml() {
     '<li>Αν κάτι φαίνεται πολύ καλό για να είναι αληθινό, μάλλον δεν είναι.</li></ul></details>';
 }
 async function renderFeed(section, more) {
-  var f = S.filters, isM = section === "market";
+  var f = S.filters, isM = section === "market", isH = section === "help";
   if (!more) {
-    var h = demoBanner() + expiringBanner() + '<button class="btn big ghost" style="justify-content:space-between;margin:0 0 12px" onclick="pickCountry()"><span style="text-align:left">📍 ' + esc(cfull(curCountry())) + '</span><span style="white-space:nowrap;color:var(--sky)">🌍 Άλλη χώρα</span></button>';
+    var h = demoBanner() + expiringBanner() + notesBanner() + installBanner() + '<button class="btn big ghost" style="justify-content:space-between;margin:0 0 12px" onclick="pickCountry()"><span style="text-align:left">📍 ' + esc(cfull(curCountry())) + '</span><span style="white-space:nowrap;color:var(--sky)">🌍 Άλλη χώρα</span></button>';
     if (isM) {
       h += '<button class="btn big olive" style="margin:0 0 14px" onclick="startNew(\'market\')">➕ Βάλε τη δική σου αγγελία</button><div class="hint" style="margin-bottom:10px">Πουλάμε, ψάχνουμε, χαρίζουμε και ζητάμε, με εμπιστοσύνη και καλοσύνη.</div><div class="tabs">' + ['', 'Πουλάω', 'Ψάχνω', 'Χαρίζω', 'Χρειάζομαι'].map(function (k) {
         var lab = { "": "Όλα", "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι" }[k];
         return '<button class="chip ' + (f.market === k ? "on" : "") + '" onclick="S.filters.market=\'' + k + '\';renderFeed(\'market\')">' + lab + '</button>';
       }).join("") + '</div>' +
-        '<div class="row" style="margin-bottom:12px"><select id="fcat" style="flex:1" onchange="S.filters.cat=this.value;renderFeed(\'market\')"><option value="">Όλες οι κατηγορίες</option>' +
-        S.ping.cats.map(function (c) { return '<option ' + (f.cat === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select></div>' +
+        '<div class="row" style="margin-bottom:12px"><select id="fcat" style="flex:1" onchange="S.filters.cat=this.value;if(this.value===\'Άλλο\')S.filters.search=\'\';renderFeed(\'market\')"><option value="">Όλες οι κατηγορίες</option>' +
+        S.ping.cats.map(function (c) { return '<option value="' + esc(c) + '" ' + (f.cat === c ? "selected" : "") + '>' + (c === "Άλλο" ? "✏️ Άλλο (γράψε εσύ τι)" : esc(c)) + '</option>'; }).join("") + '</select></div>' +
+        (f.cat === "Άλλο" ? '<label style="margin-top:0">✏️ Γράψε εσύ τι ψάχνεις:</label>' : "") +
+        '<div class="row" style="margin-bottom:12px"><input type="text" id="srch" style="flex:1' + (f.cat === "Άλλο" ? ';border-color:var(--sun)' : "") + '" placeholder="' + (f.cat === "Άλλο" ? "π.χ. παπαγάλος" : "🔎 Αναζήτηση, π.χ. Πάφος, ψυγείο") + '" value="' + esc(f.search) + '" onkeydown="if(event.key===\'Enter\'){S.filters.search=this.value;renderFeed(\'market\')}"><button class="btn small sky" onclick="S.filters.search=document.getElementById(\'srch\').value;renderFeed(\'market\')">Βρες</button></div>' +
         '<div class="row" style="margin-bottom:12px"><select id="farea" style="flex:1" onchange="S.filters.area=this.value;renderFeed(\'market\')"><option value="">📍 Όλες οι περιοχές</option></select></div>' +
-        '<div class="row" style="margin-bottom:12px"><input type="text" id="srch" style="flex:1" placeholder="🔎 Αναζήτηση, π.χ. Πάφος, ψυγείο" value="' + esc(f.search) + '" onkeydown="if(event.key===\'Enter\'){S.filters.search=this.value;renderFeed(\'market\')}"><button class="btn small sky" onclick="S.filters.search=document.getElementById(\'srch\').value;renderFeed(\'market\')">Βρες</button></div>' + tipsHtml();
+        '<button class="btn small ghost" style="margin:0 0 12px" onclick="newAlert()">🔔 Ειδοποίησέ με για νέες τέτοιες αγγελίες</button>' + tipsHtml();
+    } else if (isH) {
+      var hl = { "": "Όλα", "Χρειάζομαι βοήθεια": "🙋 Χρειάζομαι βοήθεια", "Μπορώ να βοηθήσω": "🤝 Μπορώ να βοηθήσω", "Εκδήλωση": "📅 Εκδηλώσεις", "Χάθηκε": "🔎 Χάθηκε", "Βρέθηκε": "🙌 Βρέθηκε" };
+      h += '<button class="btn big" style="margin:0 0 14px;background:linear-gradient(135deg,#3E8FC4,#5BB5A2)" onclick="startNew(\'help\')">➕ Γράψε στη Γειτονιά</button><div class="hint" style="margin-bottom:10px">Βοηθάμε ο ένας τον άλλο: ψώνια, μια μεταφορά, ένα μερεμέτι, εκδηλώσεις κοντά μας, πράγματα που χάθηκαν ή βρέθηκαν.</div><div class="tabs">' +
+        [''].concat(S.ping.help || []).map(function (k) { return '<button class="chip ' + (f.help === k ? "on" : "") + '" onclick="S.filters.help=\'' + k + '\';renderFeed(\'help\')">' + hl[k] + '</button>'; }).join("") + '</div>' +
+        '<div class="row" style="margin-bottom:12px"><select id="farea" style="flex:1" onchange="S.filters.area=this.value;renderFeed(\'help\')"><option value="">📍 Όλες οι περιοχές</option></select></div>' +
+        (f.help === "Εκδήλωση" ? '<div class="hint" style="margin-bottom:10px">📅 Οι εκδηλώσεις φαίνονται με σειρά ημερομηνίας, οι πιο κοντινές πρώτες.</div>' : "") +
+        '<details class="card" style="background:#EEF7FF"><summary style="font-weight:800;cursor:pointer">🛡️ Για να είμαστε όλοι ασφαλείς</summary><ul style="padding-left:22px"><li>Η βοήθεια εδώ είναι από καρδιάς· ποτέ προκαταβολή ή χρήματα σε άγνωστο.</li><li>Πρώτη συνάντηση σε δημόσιο χώρο ή με κάποιον δικό σου μαζί.</li><li>Μη γράφεις διεύθυνση σπιτιού σε δημόσια ανάρτηση· τα λέτε με προσωπικό μήνυμα.</li><li>Για κάτι επείγον ή επικίνδυνο, πάρε πρώτα τηλέφωνο τις υπηρεσίες έκτακτης ανάγκης (112).</li></ul></details>';
     } else {
       h += '<button class="btn big" style="margin:0 0 14px" onclick="startNew(\'avli\')">➕ Γράψε κάτι στην Αυλή</button>';
       h += '<div class="tabs">' + [''].concat(S.ping.kinds).map(function (k) {
@@ -1201,21 +1287,27 @@ async function renderFeed(section, more) {
   }
   try {
     if (isM && !more) api("cats", { query: { country: curCountry() } }).then(function (r) { var sel = document.getElementById("fcat"); if (!sel) return; r.cats.forEach(function (c) { if (S.ping.cats.indexOf(c) >= 0) return; var o = document.createElement("option"); o.value = c; o.textContent = c; if (c === f.cat) o.selected = true; sel.appendChild(o); }); }).catch(function () { });
-    if (isM && !more) areasFor(curCountry()).then(function (list) { var sel = document.getElementById("farea"); if (!sel) return; list.forEach(function (a) { var o = document.createElement("option"); o.value = a; o.textContent = a; if (a === f.area) o.selected = true; sel.appendChild(o); }); });
-    var q = { country: curCountry(), area: isM ? f.area : "", section: section, kind: isM ? f.market : f.avli, category: isM ? f.cat : "", search: isM ? f.search : "", before: more ? S.oldest : "" };
+    if ((isM || isH) && !more) areasFor(curCountry()).then(function (list) { var sel = document.getElementById("farea"); if (!sel) return; list.forEach(function (a) { var o = document.createElement("option"); o.value = a; o.textContent = a; if (a === f.area) o.selected = true; sel.appendChild(o); }); });
+    var q = { country: curCountry(), area: (isM || isH) ? f.area : "", section: section, kind: isM ? f.market : isH ? f.help : f.avli, category: isM ? f.cat : "", search: isM ? f.search : "", before: more ? S.oldest : "" };
     var r = await api("feed", { query: q });
     var list = document.getElementById("list"); if (!list) return;
     if (!more) list.innerHTML = "";
     if (!r.posts.length && !more) {
-      list.innerHTML = '<div class="empty"><div class="e">' + (isM ? "🧺" : "🌿") + '</div>' + (isM ? "Δεν υπάρχουν ακόμη αγγελίες στο παζάρι της παρέας εδώ." : "Δεν υπάρχουν ακόμη αναρτήσεις στην αυλή αυτής της χώρας.") + '<br><button class="btn" style="margin-top:14px" onclick="startNew(\'' + section + '\')">Κάνε την πρώτη!</button></div>';
+      list.innerHTML = '<div class="empty"><div class="e">' + (isM ? "🧺" : isH ? "🤝" : "🌿") + '</div>' + (isM ? "Δεν υπάρχουν ακόμη αγγελίες στο παζάρι της παρέας εδώ." : isH ? (f.help === "Εκδήλωση" ? "Δεν υπάρχουν ακόμη εκδηλώσεις που έρχονται." : "Δεν υπάρχει ακόμη τίποτα στη Γειτονιά εδώ.") : "Δεν υπάρχουν ακόμη αναρτήσεις στην αυλή αυτής της χώρας.") + '<br><button class="btn" style="margin-top:14px" onclick="startNew(\'' + section + '\')">Κάνε την πρώτη!</button></div>';
     }
     r.posts.forEach(function (p) { list.insertAdjacentHTML("beforeend", postHtml(p)); });
     if (r.posts.length) S.oldest = r.posts[r.posts.length - 1].created;
-    document.getElementById("morebox").innerHTML = r.posts.length === 15 ? '<button class="btn big ghost" onclick="renderFeed(\'' + section + '\',true)">Δείξε περισσότερα</button>' : "";
+    document.getElementById("morebox").innerHTML = r.posts.length === 15 && !(isH && f.help === "Εκδήλωση") ? '<button class="btn big ghost" onclick="renderFeed(\'' + section + '\',true)">Δείξε περισσότερα</button>' : "";
   } catch (e) { toast(e.message); }
 }
+function fmtEvent(ev) {
+  if (!ev) return "";
+  var d = new Date(+ev.slice(0, 4), +ev.slice(5, 7) - 1, +ev.slice(8, 10)), s;
+  try { s = d.toLocaleDateString(LANG, { weekday: "long", day: "numeric", month: "long" }); } catch (e) { s = ev.slice(8, 10) + "/" + ev.slice(5, 7); }
+  return '<div class="evdate">📅 ' + esc(s) + (ev.length > 10 ? " · 🕖 " + esc(ev.slice(11)) : "") + '</div>';
+}
 function postHtml(p) {
-  var isM = p.section === "market";
+  var isM = p.section === "market", isH = p.section === "help";
   var h = '<div class="card" id="p_' + p.id + '">';
   h += '<div class="post-head">' + avatar(p.author, p.member_id) + '<div style="flex:1"><div class="who" data-u onclick="openMember(\'' + p.member_id + '\')">' + esc(p.author) + '</div><div class="when">' + ago(p.created) + (p.area ? " · 📍 " + esc(p.area) : "") + (p.country && p.country !== curCountry() ? " · " + esc(cfull(p.country)) : "") + '</div></div>' +
     '<span class="badge b-' + esc(p.kind) + '">' + esc(p.kind) + '</span></div>';
@@ -1223,6 +1315,7 @@ function postHtml(p) {
   else if (p.hidden) h += '<div class="expire" style="background:#FFD9D2">🚫 Κρυμμένη μέχρι να την ελέγξει ο διαχειριστής</div>';
   if (isM && p.category) h += '<div class="hint">' + esc(p.category) + '</div>';
   if (p.title) h += '<div class="title" data-u>' + esc(p.title) + '</div>';
+  if (isH && p.event_at) h += fmtEvent(p.event_at);
   if (isM && p.price) h += '<div class="price" data-u>' + esc(p.price) + '</div>';
   if (p.body) h += '<div class="body' + (p.kind === "Ποίημα" ? " poem" : "") + '" data-u>' + linkify(p.body) + '</div>';
   if (p.title || p.body) h += '<button class="trbtn" onclick="translatePost(\'' + p.id + '\',this)">🌐 Μετάφραση</button>';
@@ -1235,7 +1328,8 @@ function postHtml(p) {
     '<button class="act ' + (p.my_heart ? "on" : "") + '" onclick="react(\'' + p.id + '\',\'heart\',this)">❤️ <span>' + (p.heart || "") + '</span></button>' +
     '<button class="act candle ' + (p.my_candle ? "on" : "") + '" onclick="react(\'' + p.id + '\',\'candle\',this)" title="Σε σκέφτομαι">🕯️ <span>' + (p.candle || "") + '</span></button>' +
     '<button class="act" onclick="toggleComments(\'' + p.id + '\')">💬 ' + (p.comments || "") + '</button>';
-  if (isM && !p.mine) h += '<button class="act" style="background:var(--olive);color:#fff" onclick="openThread(\'' + p.member_id + '\',\'' + p.id + '\')">✉️ Μήνυμα</button>';
+  h += '<button class="act' + (p.saved ? " on" : "") + '" style="flex:0;min-width:52px" title="Αποθήκευση" onclick="toggleSave(\'' + p.id + '\',this)">' + (p.saved ? "⭐" : "☆") + '</button>';
+  if ((isM || isH) && !p.mine) h += '<button class="act" style="background:var(--olive);color:#fff" onclick="openThread(\'' + p.member_id + '\',\'' + p.id + '\')">✉️ Μήνυμα</button>';
   h += '<button class="act" style="flex:0;min-width:56px" onclick="postMenu(\'' + p.id + '\',' + (p.mine ? 1 : 0) + ')">⋯</button></div>';
   h += '<div class="comments" id="c_' + p.id + '" style="display:none"></div></div>';
   return h;
@@ -1287,22 +1381,109 @@ async function delPost(id) {
 }
 async function reportPost(id) { try { await api("report", { body: { id: id, reason: document.getElementById("rreason").value } }); closeModal(); toast("Ευχαριστούμε. Ο διαχειριστής θα το δει."); } catch (e) { toast(e.message); } }
 
+// ---------- αποθηκευμένα, ειδοποιήσεις, λίστες ----------
+async function toggleSave(id, btn) {
+  try { var r = await api("save", { body: { id: id } }); btn.textContent = r.saved ? "⭐" : "☆"; btn.classList.toggle("on", r.saved); toast(r.saved ? "Αποθηκεύτηκε ⭐ Θα το βρεις στο «🙂 Εγώ»." : "Βγήκε από τα αποθηκευμένα."); } catch (e) { toast(e.message); }
+}
+async function renderList(title, call, empty, notes) {
+  $app.innerHTML = demoBanner() + '<div class="row" style="margin-bottom:12px"><button class="btn small ghost" onclick="go(\'me\')">← Πίσω</button><h2 style="margin:0">' + title + '</h2></div><div id="list"><div class="empty">Φορτώνει…</div></div>' + footer();
+  try {
+    var r = await call(), l = document.getElementById("list"); if (!l) return;
+    l.innerHTML = r.posts.length ? r.posts.map(function (p) { return postHtml(p); }).join("") : '<div class="empty"><div class="e">' + (notes ? "🔔" : "⭐") + '</div>' + empty + '</div>';
+    if (notes) refreshMe().then(drawNav).catch(function () { });
+  } catch (e) { toast(e.message); }
+}
+function notesBanner() { var n = S.me && S.me.notes_unread; return n ? '<button class="btn big sun" style="margin:0 0 12px" onclick="go(\'notes\')">🔔 ' + (n === 1 ? "Μία νέα αγγελία" : n + " νέες αγγελίες") + ' που ψάχνεις!</button>' : ""; }
+function newAlert() {
+  var f = S.filters, parts = [];
+  if (f.market) parts.push(f.market); if (f.cat) parts.push(f.cat === "Άλλο" ? "άλλη κατηγορία" : f.cat); if (f.area) parts.push("📍 " + f.area);
+  modal('<h3 style="margin-top:0">🔔 Ειδοποίηση για νέες αγγελίες</h3><p>Όταν κάποιος βάλει νέα αγγελία που ταιριάζει, θα τη δεις με ένα 🔔 μόλις ανοίξεις την Αυλή.</p>' +
+    '<p><b>Τι ψάχνεις:</b> ' + (parts.length ? esc(parts.join(" · ")) : "κάθε νέα αγγελία") + ' <span class="hint">(στη χώρα: ' + esc(cfull(curCountry())) + ')</span></p>' +
+    '<label>Λέξεις που πρέπει να έχει (προαιρετικά)</label><input type="text" id="alw" maxlength="60" value="' + esc(f.search || "") + '" placeholder="π.χ. οικόπεδο θάλασσα">' +
+    '<p class="hint">Για να αλλάξεις τι ψάχνεις, κλείσε εδώ, διάλεξε στο Παζάρι είδος, κατηγορία ή περιοχή και ξαναπάτα «🔔 Ειδοποίησέ με».</p>' +
+    '<button class="btn big olive" onclick="saveAlert()">🔔 Ναι, ειδοποίησέ με</button><button class="btn big ghost" onclick="closeModal()">Άκυρο</button>');
+}
+async function saveAlert() {
+  var f = S.filters;
+  try { await api("alert", { body: { kind: f.market, category: f.cat, area: f.area, words: document.getElementById("alw").value, country: curCountry() } }); closeModal(); toast("Έγινε! Θα σε ειδοποιήσω για νέες τέτοιες αγγελίες 🔔"); } catch (e) { toast(e.message); }
+}
+async function loadAlerts() {
+  try {
+    var r = await api("alerts"), box = document.getElementById("alertlist"); if (!box) return;
+    box.innerHTML = r.alerts.length ? '<p style="margin:10px 0 4px"><b>Τι ψάχνω:</b></p>' + r.alerts.map(function (a) {
+      var t = [a.kind, a.category === "Άλλο" ? "άλλη κατηγορία" : a.category, a.area ? "📍 " + a.area : "", a.words ? "«" + a.words + "»" : ""].filter(Boolean).join(" · ") || "κάθε νέα αγγελία";
+      return '<div class="cm" style="display:flex;gap:8px;align-items:center"><div style="flex:1">🔔 ' + esc(t) + ' <span class="hint">' + esc(cfull(a.country)) + '</span></div><button class="btn small ghost" onclick="delAlert(\'' + a.id + '\')">🗑️</button></div>';
+    }).join("") : "";
+  } catch (e) { }
+}
+async function delAlert(id) { try { await api("alert-del", { body: { id: id } }); toast("Σβήστηκε."); loadAlerts(); } catch (e) { toast(e.message); } }
+
+// ---------- μίλησε αντί να γράφεις ----------
+var DICT = null;
+function speechLang() { var m = { el: "el-GR", en: "en-GB", de: "de-DE", fr: "fr-FR", it: "it-IT", es: "es-ES", pt: "pt-PT", nl: "nl-NL", ru: "ru-RU", uk: "uk-UA", bg: "bg-BG", ro: "ro-RO", tr: "tr-TR", ar: "ar-SA", he: "he-IL", pl: "pl-PL", sr: "sr-RS", sq: "sq-AL" }; return m[LANG] || LANG; }
+function micBtn(id) {
+  if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return "";
+  return '<button type="button" class="btn small sky" style="margin-top:8px" onclick="dictate(\'' + id + '\',this)">🎙️ Μίλησε αντί να γράφεις</button>';
+}
+function dictate(id, btn) {
+  if (DICT) { try { DICT.stop(); } catch (e) { } return; }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(), el = document.getElementById(id);
+  r.lang = speechLang(); r.continuous = true; r.interimResults = false;
+  r.onresult = function (e) {
+    for (var i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) {
+      var t = e.results[i][0].transcript.trim(); if (!t) continue;
+      el.value = el.value && !/\s$/.test(el.value) ? el.value + " " + t : el.value + t;
+    }
+  };
+  r.onerror = function (e) { if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Δώσε άδεια στο μικρόφωνο για να σε ακούει η Αυλή 🎙️"); };
+  r.onend = function () { DICT = null; btn.classList.remove("rec"); btn.textContent = T("🎙️ Μίλησε αντί να γράφεις"); };
+  DICT = r;
+  try { r.start(); btn.classList.add("rec"); btn.textContent = T("⏹ Τέλος (σε ακούω…)"); toast("Μίλα ήρεμα· ό,τι λες γράφεται μόνο του."); } catch (e) { DICT = null; }
+}
+
+// ---------- η Αυλή στο κινητό ----------
+var INSTALL = null;
+window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); INSTALL = e; });
+function isStandalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function isPhone() { return /android|iphone|ipad|ipod/i.test(navigator.userAgent) || isIOS(); }
+function installBanner() {
+  if (isStandalone() || load("avli_noinstall") || S.mode === "demo" || !isPhone()) return "";
+  return '<div class="card" style="background:#EAF7EA;display:flex;gap:12px;align-items:center"><div style="font-size:2.2em">📲</div><div style="flex:1"><b>Βάλε την Αυλή στο κινητό σου</b><div class="hint">Θα ανοίγει με ένα πάτημα, σαν κανονική εφαρμογή.</div><div class="row" style="margin-top:6px"><button class="btn small olive" onclick="doInstall()">Δείξε μου πώς</button><button class="btn small ghost" onclick="store(\'avli_noinstall\',1);this.closest(\'.card\').remove()">Όχι τώρα</button></div></div></div>';
+}
+function installCard() {
+  if (isStandalone()) return '<div class="card" style="background:#EAF7EA"><b>📲 Η Αυλή είναι ήδη στην οθόνη του κινητού σου.</b> 🌻</div>';
+  return '<div class="card" style="background:#EAF7EA"><h2 style="margin-top:0">📲 Η Αυλή στο κινητό σου</h2><p>Βάλ\' την στην αρχική οθόνη και θα ανοίγει με ένα πάτημα, σαν κανονική εφαρμογή.</p><button class="btn big olive" onclick="doInstall()">📲 Δείξε μου πώς</button></div>';
+}
+async function doInstall() {
+  if (INSTALL) {
+    INSTALL.prompt();
+    try { var c = await INSTALL.userChoice; if (c.outcome === "accepted") { store("avli_noinstall", 1); toast("Έτοιμο! Θα βρεις την Αυλή στην οθόνη σου 🌻"); } } catch (e) { }
+    INSTALL = null; return;
+  }
+  var steps = isIOS()
+    ? '<ol style="padding-left:22px;line-height:1.7"><li>Άνοιξε την Αυλή στο <b>Safari</b>.</li><li>Πάτα το κουμπί <b>Κοινοποίηση</b> (το τετράγωνο με το βελάκι προς τα πάνω ⬆️).</li><li>Κατέβα λίγο και πάτα <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li><li>Πάτα <b>«Προσθήκη»</b> πάνω δεξιά.</li></ol>'
+    : '<ol style="padding-left:22px;line-height:1.7"><li>Άνοιξε την Αυλή στο <b>Chrome</b>.</li><li>Πάτα τις <b>τρεις τελείες ⋮</b> πάνω δεξιά.</li><li>Πάτα <b>«Προσθήκη στην αρχική οθόνη»</b> ή <b>«Εγκατάσταση εφαρμογής»</b>.</li><li>Πάτα <b>«Προσθήκη»</b>.</li></ol>';
+  modal('<div style="text-align:center;font-size:3em">📲</div><h3 style="margin:4px 0 8px;text-align:center">Η Αυλή στην οθόνη σου</h3>' + steps + '<p class="hint">Μετά θα δεις το εικονίδιο της Αυλής δίπλα στις άλλες εφαρμογές σου.</p><button class="btn big olive" onclick="closeModal()">Εντάξει</button>');
+}
+
 // ---------- νέα ανάρτηση ----------
-function startNew(section) { S.draft = { section: section, kind: section === "market" ? "Πουλάω" : "Σκέψη", photos: [] }; go("new"); }
+function startNew(section) { S.draft = { section: section, kind: section === "market" ? "Πουλάω" : section === "help" ? (S.filters.help || "Χρειάζομαι βοήθεια") : "Σκέψη", photos: [] }; go("new"); }
 function renderNew() {
   var d = S.draft;
   if (!d) {
     $app.innerHTML = demoBanner() + '<h2>Τι θέλεις να μοιραστείς;</h2><div class="big-choice">' +
       '<button class="btn" onclick="startNew(\'avli\')"><span class="ic">🏡</span>Ανάρτηση στην Αυλή<span class="hint" style="color:#fff">σκέψη, ποίημα, ιστορία, φωτογραφίες, βίντεο</span></button>' +
-      '<button class="btn olive" onclick="startNew(\'market\')"><span class="ic">🧺</span>Αγγελία στο παζάρι της παρέας<span class="hint" style="color:#fff">πουλάω, ψάχνω, χαρίζω, χρειάζομαι</span></button></div>' + footer();
+      '<button class="btn olive" onclick="startNew(\'market\')"><span class="ic">🧺</span>Αγγελία στο παζάρι της παρέας<span class="hint" style="color:#fff">πουλάω, ψάχνω, χαρίζω, χρειάζομαι</span></button>' +
+      '<button class="btn" style="background:linear-gradient(135deg,#3E8FC4,#5BB5A2)" onclick="startNew(\'help\')"><span class="ic">🤝</span>Στη Γειτονιά<span class="hint" style="color:#fff">ζητώ ή δίνω βοήθεια, εκδήλωση, χάθηκε, βρέθηκε</span></button></div>' + footer();
     return;
   }
-  var isM = d.section === "market", kinds = isM ? S.ping.market : S.ping.kinds;
-  var labels = { "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι", "Σκέψη": "💭 Σκέψη", "Ποίημα": "📜 Ποίημα", "Ιστορία": "📖 Ιστορία", "Φωτογραφία": "📷 Φωτογραφία", "Βίντεο": "🎬 Βίντεο", "Συνταγή": "🍲 Συνταγή" };
-  var h = demoBanner() + '<div class="card"><h2 style="margin-top:0">' + (isM ? "🧺 Νέα αγγελία στο παζάρι της παρέας στην αυλή μας" : "🏡 Νέα ανάρτηση") + '</h2>' +
+  var isM = d.section === "market", isH = d.section === "help", kinds = isM ? S.ping.market : isH ? (S.ping.help || []) : S.ping.kinds;
+  var labels = { "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι", "Σκέψη": "💭 Σκέψη", "Ποίημα": "📜 Ποίημα", "Ιστορία": "📖 Ιστορία", "Φωτογραφία": "📷 Φωτογραφία", "Βίντεο": "🎬 Βίντεο", "Συνταγή": "🍲 Συνταγή", "Χρειάζομαι βοήθεια": "🙋 Χρειάζομαι βοήθεια", "Μπορώ να βοηθήσω": "🤝 Μπορώ να βοηθήσω", "Εκδήλωση": "📅 Εκδήλωση", "Χάθηκε": "🔎 Χάθηκε", "Βρέθηκε": "🙌 Βρέθηκε" };
+  var h = demoBanner() + '<div class="card"><h2 style="margin-top:0">' + (isM ? "🧺 Νέα αγγελία στο παζάρι της παρέας στην αυλή μας" : isH ? "🤝 Νέα ανάρτηση στη Γειτονιά" : "🏡 Νέα ανάρτηση") + '</h2>' +
     '<label>Είδος</label><div class="chips">' + kinds.filter(function (k) { return k !== "Άλλο"; }).map(function (k) { return '<button class="chip ' + (d.kind === k && !d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.kind=\'' + k + '\';S.draft.ownKind=false;renderNew()">' + labels[k] + '</button>'; }).join("") +
     '<button class="chip ' + (d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.ownKind=true;renderNew()">✏️ Άλλο (γράψε εσύ τι)</button></div>' +
-    (d.ownKind ? '<input type="text" id="downkind" maxlength="30" placeholder="' + (isM ? "Γράψε τι, π.χ. Ανταλλάζω, Νοικιάζω, Δανείζω" : "Γράψε τι, π.χ. Ανέκδοτο, Ευχή, Ανάμνηση") + '" value="' + esc(d.ownKindText || "") + '" style="margin-top:6px">' : "");
+    (d.ownKind ? '<input type="text" id="downkind" maxlength="30" placeholder="' + (isM ? "Γράψε τι, π.χ. Ανταλλάζω, Νοικιάζω, Δανείζω" : isH ? "Γράψε τι, π.χ. Συντροφιά, Μάθημα, Εθελοντισμός" : "Γράψε τι, π.χ. Ανέκδοτο, Ευχή, Ανάμνηση") + '" value="' + esc(d.ownKindText || "") + '" style="margin-top:6px">' : "");
   if (isM) {
     var ownCat = d.category && S.ping.cats.indexOf(d.category) < 0;
     h += '<label>Κατηγορία</label><select id="dcat" onchange="document.getElementById(\'dcatown\').style.display=this.value===\'__o\'?\'block\':\'none\'">' + S.ping.cats.filter(function (c) { return c !== "Άλλο"; }).map(function (c) { return '<option ' + (d.category === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") +
@@ -1315,16 +1496,27 @@ function renderNew() {
       regs.map(function (r) { return '<option value="' + esc(r) + '"' + (r === ar ? " selected" : "") + '>' + esc(r) + '</option>'; }).join("") +
       '<option value="__o"' + (other || (!regs.length) ? " selected" : "") + '>✏️ Άλλη περιοχή…</option></select>' +
       '<input type="text" id="darea" maxlength="60" placeholder="Γράψε την περιοχή" value="' + esc(other ? ar : "") + '" style="margin-top:8px;display:' + (other || !regs.length ? "block" : "none") + '">';
-    h += '<label>Περιγραφή</label><textarea id="dbody" maxlength="6000" placeholder="Μέγεθος, κατάσταση, τι ακριβώς ψάχνεις…">' + esc(d.body || "") + '</textarea>';
+    h += '<label>Περιγραφή</label><textarea id="dbody" maxlength="6000" placeholder="Μέγεθος, κατάσταση, τι ακριβώς ψάχνεις…">' + esc(d.body || "") + '</textarea>' + micBtn("dbody");
+  } else if (isH) {
+    var tph = { "Χρειάζομαι βοήθεια": "π.χ. Χρειάζομαι κάποιον να με πάει στον γιατρό την Πέμπτη", "Μπορώ να βοηθήσω": "π.χ. Μπορώ να κάνω ψώνια για ηλικιωμένους της γειτονιάς", "Εκδήλωση": "π.χ. Πανηγύρι του Αγίου Νικολάου", "Χάθηκε": "π.χ. Χάθηκαν κλειδιά με κόκκινο μπρελόκ", "Βρέθηκε": "π.χ. Βρέθηκε γατάκι κοντά στην πλατεία" }[d.kind] || "Γράψε έναν σύντομο τίτλο";
+    h += '<label>Τίτλος</label><input type="text" id="dtitle" maxlength="120" placeholder="' + esc(tph) + '" value="' + esc(d.title || "") + '">';
+    if (d.kind === "Εκδήλωση") h += '<label>📅 Ημερομηνία</label><input type="date" id="devdate" style="width:100%;font-size:1.1em;padding:12px" value="' + esc(d.event_date || "") + '" min="' + new Date().toISOString().slice(0, 10) + '"><label>🕖 Ώρα (προαιρετικά)</label><input type="time" id="devtime" style="width:100%;font-size:1.1em;padding:12px" value="' + esc(d.event_time || "") + '">';
+    var regsH = REGIONS[curCountry()] || [], arH = d.area != null ? d.area : (S.me.area || ""), otherH = arH && regsH.indexOf(arH) < 0;
+    h += '<label>Περιοχή</label><select id="dareasel" onchange="document.getElementById(\'darea\').style.display=this.value===\'__o\'?\'block\':\'none\'"><option value="">— Διάλεξε περιοχή —</option>' +
+      regsH.map(function (r) { return '<option value="' + esc(r) + '"' + (r === arH ? " selected" : "") + '>' + esc(r) + '</option>'; }).join("") +
+      '<option value="__o"' + (otherH || (!regsH.length) ? " selected" : "") + '>✏️ Άλλη περιοχή…</option></select>' +
+      '<input type="text" id="darea" maxlength="60" placeholder="Γράψε την περιοχή ή το χωριό" value="' + esc(otherH ? arH : "") + '" style="margin-top:8px;display:' + (otherH || !regsH.length ? "block" : "none") + '">';
+    h += '<label>Περιγραφή</label><textarea id="dbody" maxlength="6000" placeholder="' + (d.kind === "Εκδήλωση" ? "Πού ακριβώς, τι θα γίνει, ποιος μπορεί να έρθει…" : d.kind === "Χάθηκε" || d.kind === "Βρέθηκε" ? "Πού και πότε, πώς είναι…" : "Πες λίγα λόγια: τι, πότε, πού…") + '">' + esc(d.body || "") + '</textarea>' + micBtn("dbody");
+    h += '<div class="hint">🛡️ Μη γράφεις τη διεύθυνση του σπιτιού σου εδώ· τα λέτε με προσωπικό μήνυμα.</div>';
   } else {
     h += '<label>Τίτλος (προαιρετικά)</label><input type="text" id="dtitle" maxlength="120" value="' + esc(d.title || "") + '">';
-    h += '<label>' + (d.kind === "Ποίημα" ? "Το ποίημα" : d.kind === "Ιστορία" ? "Η ιστορία" : "Κείμενο") + '</label><textarea id="dbody" maxlength="6000" style="min-height:' + (d.kind === "Ποίημα" || d.kind === "Ιστορία" ? 220 : 130) + 'px" placeholder="Γράψε εδώ…">' + esc(d.body || "") + '</textarea>';
+    h += '<label>' + (d.kind === "Ποίημα" ? "Το ποίημα" : d.kind === "Ιστορία" ? "Η ιστορία" : "Κείμενο") + '</label><textarea id="dbody" maxlength="6000" style="min-height:' + (d.kind === "Ποίημα" || d.kind === "Ιστορία" ? 220 : 130) + 'px" placeholder="Γράψε εδώ…">' + esc(d.body || "") + '</textarea>' + micBtn("dbody");
     h += '<label>🎬 Βίντεο από το YouTube (προαιρετικά)</label><input type="url" id="dyt" placeholder="Επικόλλησε τον σύνδεσμο του βίντεο" value="' + esc(d.youtube || "") + '"><div class="hint">Ανέβασε πρώτα το βίντεο στο YouTube (μπορεί να είναι «μη καταχωρισμένο») και επικόλλησε εδώ τον σύνδεσμο.</div>';
   }
   h += '<label>📷 Φωτογραφίες (έως 4)</label><div class="thumbs">' + d.photos.map(function (src, i) { return '<div><img src="' + src + '"><button onclick="saveDraft();S.draft.photos.splice(' + i + ',1);renderNew()">✕</button></div>'; }).join("") + '</div>';
   if (d.photos.length < 4) h += '<label class="btn ghost" style="margin-top:8px;display:inline-flex">➕ Πρόσθεσε φωτογραφία<input type="file" accept="image/*" multiple style="display:none" onchange="addPhotos(this)"></label>';
   h += '<div class="demo" style="margin-top:14px">📍 Θα δημοσιευτεί στην αυλή της χώρας: <b>' + esc(cfull(curCountry())) + '</b> <a href="#" onclick="saveDraft();pickCountry();return false">αλλαγή</a></div>';
-  h += '<div class="hint" style="margin-top:12px">⏳ Θα σβηστεί αυτόματα σε 30 ημέρες (μπορείς να την ανανεώσεις).</div>' +
+  h += '<div class="hint" style="margin-top:12px">' + (d.kind === "Εκδήλωση" ? "⏳ Θα σβηστεί μόνη της την επόμενη μέρα μετά την εκδήλωση." : "⏳ Θα σβηστεί αυτόματα σε 30 ημέρες (μπορείς να την ανανεώσεις).") + '</div>' +
     '<button class="btn big" id="pubbtn" onclick="publish()">Δημοσίευση</button><button class="btn big ghost" onclick="S.draft=null;renderNew()">Άκυρο</button></div>' + footer();
   $app.innerHTML = h;
 }
@@ -1335,6 +1527,8 @@ function saveDraft() {
   var asel = document.getElementById("dareasel"); if (asel && asel.value !== "__o") d.area = asel.value;
   var c = document.getElementById("dcat"); if (c) d.category = c.value === "__o" ? (document.getElementById("dcatown").value.trim() || "Άλλο") : c.value;
   var y = document.getElementById("dyt"); if (y) d.youtube = y.value;
+  var ed = document.getElementById("devdate"); if (ed) d.event_date = ed.value;
+  var et = document.getElementById("devtime"); if (et) d.event_time = et.value;
 }
 async function addPhotos(input) {
   saveDraft(); var files = Array.prototype.slice.call(input.files, 0, 4 - S.draft.photos.length);
@@ -1348,8 +1542,10 @@ async function publish() {
   b.disabled = true; b.textContent = "Ανεβαίνει…";
   try {
     d.country = curCountry(); var body = Object.assign({}, d); if (d.ownKind) body.kind = (d.ownKindText || "").trim() || "Άλλο";
+    body.event_at = body.kind === "Εκδήλωση" && d.event_date ? (d.event_date + (d.event_time ? " " + d.event_time : "")) : "";
+    if (body.kind === "Εκδήλωση" && !d.event_date) { b.disabled = false; b.textContent = "Δημοσίευση"; return toast("Διάλεξε ημερομηνία για την εκδήλωση 📅"); }
     var pr = await api("post", { body: body });
-    var sec = d.section; S.draft = null; if (pr.pending) modal('<div style="text-align:center"><div style="font-size:3em">🌼</div><h3>Ευχαριστούμε!</h3><p>Η ανάρτησή σου θα φανεί σε όλους μόλις την εγκρίνει ο διαχειριστής. Στα πρώτα βήματα στην Αυλή, οι φωτογραφίες και τα βίντεο περνούν από μια σύντομη ματιά.</p><button class="btn big olive" onclick="closeModal()">Εντάξει</button></div>'); else toast("Δημοσιεύτηκε! 🌻"); S.filters.avli = ""; S.filters.market = ""; S.filters.cat = ""; S.filters.search = ""; go(sec);
+    var sec = d.section; S.draft = null; if (pr.pending) modal('<div style="text-align:center"><div style="font-size:3em">🌼</div><h3>Ευχαριστούμε!</h3><p>Η ανάρτησή σου θα φανεί σε όλους μόλις την εγκρίνει ο διαχειριστής. Στα πρώτα βήματα στην Αυλή, οι φωτογραφίες και τα βίντεο περνούν από μια σύντομη ματιά.</p><button class="btn big olive" onclick="closeModal()">Εντάξει</button></div>'); else toast("Δημοσιεύτηκε! 🌻"); S.filters.avli = ""; S.filters.market = ""; S.filters.help = ""; S.filters.cat = ""; S.filters.search = ""; go(sec);
   } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Δημοσίευση"; }
 }
 
@@ -1409,12 +1605,15 @@ async function renderMe() {
     '<button class="btn big olive" onclick="saveProfile()">Αποθήκευση</button></div>';
   h += '<div class="card"><h2 style="margin-top:0">💌 Φέρε φίλους στην Αυλή</h2><p>Στείλε σε όποιον θέλεις έναν σύνδεσμο με Viber, WhatsApp ή μήνυμα. Πατώντας τον, γράφει το όνομά του και μπαίνει.</p>' +
     '<button class="btn big sun" onclick="newInvite()">➕ Κάλεσε έναν φίλο</button><div id="invlist"></div></div>';
+  h += '<div class="card"><h2 style="margin-top:0">⭐ Τα αποθηκευμένα μου</h2><p class="hint">Ό,τι σημάδεψες με το ☆ κάτω από μια ανάρτηση ή αγγελία.</p><button class="btn big sky" onclick="go(\'saved\')">⭐ Δες τα αποθηκευμένα</button></div>';
+  h += '<div class="card"><h2 style="margin-top:0">🔔 Ειδοποιήσεις για αγγελίες</h2>' + (me.notes_unread ? '<button class="btn big sun" onclick="go(\'notes\')">🔔 Δες τις νέες αγγελίες (' + me.notes_unread + ')</button>' : '<button class="btn big ghost" onclick="go(\'notes\')">🔔 Αγγελίες που βρέθηκαν για σένα</button>') + '<p class="hint">Για να προσθέσεις νέα: στο Παζάρι διάλεξε τι ψάχνεις και πάτα «🔔 Ειδοποίησέ με».</p><div id="alertlist"></div></div>';
+  h += installCard();
   h += '<div class="card"><h2 style="margin-top:0">📝 Οι αναρτήσεις μου</h2><div id="mine"><div class="hint">Φορτώνει…</div></div></div>';
   h += '<div class="card"><h2 style="margin-top:0">⚙️ Ρυθμίσεις</h2>' + (me.is_admin ? '<button class="btn big ghost" onclick="showKey(false)">🔑 Ο κωδικός μου (δες ή άλλαξέ τον)</button>' : "") +
     '<details style="margin-top:10px"><summary><b>Οι κανόνες της Αυλής</b></summary>' + rulesHtml() + '</details>' +
     '<button class="btn big ghost" onclick="logout()">🚪 Έξοδος από αυτή τη συσκευή</button></div>' + footer();
   $app.innerHTML = h;
-  loadInvites();
+  loadInvites(); loadAlerts();
   try {
     var r = await api("mine"), box = document.getElementById("mine");
     box.innerHTML = r.posts.length ? r.posts.map(function (p) {
