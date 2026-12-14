@@ -693,7 +693,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "14-12-2026 17:30";
+var VERSION = "14-12-2026 17:45";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1685,13 +1685,15 @@ var AU = { ctx: null, on: {}, bufs: {} };
 function actx() { if (!AU.ctx) AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (AU.ctx.state === "suspended") AU.ctx.resume(); return AU.ctx; }
 function noise(kind) {
   if (AU.bufs[kind]) return AU.bufs[kind];
-  var c = actx(), len = c.sampleRate * 4, b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), last = 0, b0 = 0, b1 = 0, b2 = 0;
-  for (var i = 0; i < len; i++) {
+  var c = actx(), len = c.sampleRate * 4, F = Math.floor(c.sampleRate * 0.5), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0), a = new Float32Array(len + F), last = 0, b0 = 0, b1 = 0, b2 = 0;
+  for (var i = 0; i < len + F; i++) {
     var w = Math.random() * 2 - 1;
-    if (kind === "brown") { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
-    else if (kind === "pink") { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; d[i] = (b0 + b1 + b2 + w * 0.05) * 1.8; }
-    else d[i] = w * 0.5;
+    if (kind === "brown") { last = (last + 0.02 * w) / 1.02; a[i] = last * 3.5; }
+    else if (kind === "pink") { b0 = 0.997 * b0 + w * 0.029591; b1 = 0.985 * b1 + w * 0.032534; b2 = 0.95 * b2 + w * 0.048056; a[i] = (b0 + b1 + b2 + w * 0.05) * 1.8; }
+    else a[i] = w * 0.5;
   }
+  // ομαλή ένωση τέλους-αρχής, για να μην ακούγεται «χτύπος» κάθε 4 δευτερόλεπτα
+  for (i = 0; i < len; i++) d[i] = i < F ? a[i] * Math.sqrt(i / F) + a[len + i] * Math.sqrt(1 - i / F) : a[i];
   return (AU.bufs[kind] = b);
 }
 function src(kind) { var c = actx(), s = c.createBufferSource(); s.buffer = noise(kind); s.loop = true; s.start(); return s; }
@@ -1901,7 +1903,7 @@ function stopSound(k) {
   try { x.g.gain.setTargetAtTime(0, actx().currentTime, 0.3); } catch (e) { }
   setTimeout(function () { x.parts.forEach(function (p) { try { p.stop(); } catch (e) { } }); try { x.g.disconnect(); } catch (e) { } }, 1200);
 }
-function stopAllSounds() { Object.keys(AU.on).forEach(stopSound); if (AU.pad) { AU.pad.forEach(function (o) { try { o.stop(); } catch (e) { } }); AU.pad = null; } }
+function stopAllSounds() { breathTone(null); Object.keys(AU.on).forEach(stopSound); if (AU.pad) { AU.pad.forEach(function (o) { try { o.stop(); } catch (e) { } }); AU.pad = null; } }
 function chime() {
   var c = actx(), t = c.currentTime;
   [528, 792, 1056].forEach(function (f, i) {
@@ -1917,6 +1919,19 @@ function softPad(on) {
     var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; g.gain.value = 0.25;
     o.connect(g); g.connect(out); o.start(); lfo(0.05 + i * 0.02, 0.15, g.gain); return o;
   });
+}
+
+// απαλός τόνος που ακολουθεί την ανάσα: ανεβαίνει στην εισπνοή, μένει στην παύση, σβήνει στην εκπνοή
+function breathTone(ph, sec) {
+  var c = actx(), t = c.currentTime, B = AU.bt;
+  if (ph === null) { if (B) { AU.bt = null; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(0, t, 0.4); setTimeout(function () { B.o.forEach(function (o) { try { o.stop(); } catch (e) { } }); try { B.g.disconnect(); } catch (e) { } }, 2500); } return; }
+  if (!B) {
+    var g = c.createGain(), lp = c.createBiquadFilter(); g.gain.value = 0.0001; lp.type = "lowpass"; lp.frequency.value = 500; lp.Q.value = 0.3; lp.connect(g); g.connect(c.destination);
+    B = AU.bt = { g: g, lp: lp, o: [196, 293.66, 392].map(function (f, i) { var o = c.createOscillator(), og = c.createGain(); o.type = i ? "sine" : "triangle"; o.frequency.value = f; og.gain.value = [0.5, 0.3, 0.18][i]; o.connect(og); og.connect(lp); o.start(); return o; }) };
+  }
+  var G = B.g.gain, Fq = B.lp.frequency; G.cancelScheduledValues(t); Fq.cancelScheduledValues(t); G.setValueAtTime(Math.max(G.value, 0.0001), t); Fq.setValueAtTime(Fq.value, t);
+  if (ph === "in") { G.linearRampToValueAtTime(0.09, t + sec); Fq.linearRampToValueAtTime(1100, t + sec); }
+  else if (ph === "out") { G.linearRampToValueAtTime(0.012, t + sec); Fq.linearRampToValueAtTime(450, t + sec); }
 }
 
 // ---------- τυχαιότητα με σπόρο (για σταθερές ζωγραφιές) ----------
@@ -2070,13 +2085,13 @@ function rxHead(ic, t) { return '<div class="row" style="margin-bottom:10px"><bu
 var RELAX_PAGES = {
   // ---------- Ανάσα ----------
   breath: function () {
-    var dur = S.brDur || 3, snd = S.brSnd || "waves";
+    var dur = S.brDur || 3, snd = S.brSnd == null ? "tone" : S.brSnd;
     $app.innerHTML = rxHead("🌬️", "Ανάσα") +
       '<div class="card" style="text-align:center;background:linear-gradient(180deg,#EAF4FF,#FDF0FF)">' +
       '<div class="breathwrap"><div class="breathc" id="bc"></div><div class="breatht" id="bt">Έτοιμος;</div></div>' +
       '<div id="bleft" class="hint" style="min-height:1.5em"></div>' +
       '<div id="bctl"><label>Πόση ώρα;</label><div class="chips" style="justify-content:center">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
-      '<label>Ήχος</label><div class="chips" style="justify-content:center">' + [["", "🔇 Χωρίς"], ["waves", "🌊 Κύματα"], ["rain", "🌧️ Βροχή"], ["birds", "🐦 Πουλιά"]].map(function (o) { return '<button class="chip ' + (snd === o[0] ? "on" : "") + '" onclick="S.brSnd=\'' + o[0] + '\';RELAX_PAGES.breath()">' + o[1] + '</button>'; }).join("") + '</div>' +
+      '<label>Ήχος</label><div class="chips" style="justify-content:center">' + [["", "🔇 Χωρίς"], ["tone", "🎵 Απαλός τόνος"], ["waves", "🌊 Κύματα"], ["rain", "🌧️ Βροχή"], ["birds", "🐦 Πουλιά"]].map(function (o) { return '<button class="chip ' + (snd === o[0] ? "on" : "") + '" onclick="S.brSnd=\'' + o[0] + '\';RELAX_PAGES.breath()">' + o[1] + '</button>'; }).join("") + '</div>' +
       '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:14px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
       '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα.</p></div>' +
       '<details class="card" id="bexpl" style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Γιατί ηρεμεί; Τι λένε οι ειδικοί</summary>' +
@@ -2189,8 +2204,8 @@ var RELAX_PAGES = {
 // ---------- βοηθητικά των σελίδων ----------
 var breathRun = null;
 function startBreath() {
-  var dur = (S.brDur || 3) * 60, snd = S.brSnd == null ? "waves" : S.brSnd, end = Date.now() + dur * 1000;
-  actx(); if (snd) startSound(snd, 0.45);
+  var dur = (S.brDur || 3) * 60, snd = S.brSnd == null ? "tone" : S.brSnd, end = Date.now() + dur * 1000;
+  actx(); if (snd && snd !== "tone") startSound(snd, 0.25);
   document.getElementById("bctl").style.display = "none"; var ex = document.getElementById("bexpl"); if (ex) ex.style.display = "none"; var ht = document.querySelector("#bctl + .hint"); if (ht) ht.style.display = "none";
   var bc = document.getElementById("bc"), bt = document.getElementById("bt"), bl = document.getElementById("bleft");
   function phase(name, ms, scale) { if (!bc.isConnected) return; bt.textContent = T(name); bc.style.transitionDuration = ms + "ms"; bc.style.transform = "scale(" + scale + ")"; }
@@ -2199,9 +2214,9 @@ function startBreath() {
     var rem = Math.max(0, Math.round((end - Date.now()) / 1000));
     bl.textContent = T("Απομένουν") + " " + Math.floor(rem / 60) + ":" + ("0" + rem % 60).slice(-2);
     if (Date.now() >= end) { stopAllSounds(); chime(); bt.textContent = T("Μπράβο 🌿"); bc.style.transform = "scale(1.15)"; bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>'; rxLater(function () { if (document.getElementById("bctl")) document.getElementById("bctl").style.display = "block"; var ex2 = document.getElementById("bexpl"); if (ex2) ex2.style.display = "block"; var ht2 = document.querySelector("#bctl + .hint"); if (ht2) ht2.style.display = "block"; }, 2500); return; }
-    phase("Εισπνοή…", 4000, 1.6);
-    rxLater(function () { phase("Κράτα…", 2000, 1.6); }, 4000);
-    rxLater(function () { phase("Εκπνοή…", 6000, 1); }, 6000);
+    phase("Εισπνοή…", 4000, 1.6); if (snd && bc.isConnected) breathTone("in", 4);
+    rxLater(function () { phase("Κράτα…", 2000, 1.6); if (snd && bc.isConnected) breathTone("hold", 2); }, 4000);
+    rxLater(function () { phase("Εκπνοή…", 6000, 1); if (snd && bc.isConnected) breathTone("out", 6); }, 6000);
     rxLater(cycle, 12000);
   }
   cycle();
