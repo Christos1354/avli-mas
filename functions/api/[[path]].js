@@ -22,9 +22,10 @@ var AvliCore = (function () {
     "CREATE INDEX IF NOT EXISTS i_msg ON messages(to_id, from_id)"
   ];
   var ready = false;
-  var KINDS_AVLI = ["Σκέψη", "Ποίημα", "Ιστορία", "Φωτογραφίες", "Βίντεο", "Συνταγή", "Άλλο"];
+  var KINDS_AVLI = ["Σκέψη", "Ποίημα", "Ιστορία", "Φωτογραφία", "Βίντεο", "Συνταγή", "Άλλο"];
+  var OLDNAMES = [["Σπίτια","Σπίτι"],["Διαμερίσματα","Διαμέρισμα"],["Οικόπεδα","Οικόπεδο"],["Χωράφια","Χωράφι"],["Έπιπλα","Έπιπλο"],["Ηλεκτρικές συσκευές","Ηλεκτρική συσκευή"],["Είδη σπιτιού","Είδος σπιτιού"],["Ρούχα","Ρούχο"],["Βιβλία","Βιβλίο"],["Αυτοκίνητα","Αυτοκίνητο"],["Υπηρεσίες","Υπηρεσία"],["Άλλα","Άλλο"]];
   var KINDS_MARKET = ["Πουλάω", "Ψάχνω", "Χαρίζω", "Χρειάζομαι"];
-  var CATS = ["Σπίτια", "Διαμερίσματα", "Οικόπεδα", "Χωράφια", "Έπιπλα", "Ηλεκτρικές συσκευές", "Είδη σπιτιού", "Ρούχα", "Βιβλία", "Αυτοκίνητα", "Κήπος", "Υπηρεσίες", "Άλλα"];
+  var CATS = ["Σπίτι", "Διαμέρισμα", "Οικόπεδο", "Χωράφι", "Έπιπλο", "Ηλεκτρική συσκευή", "Είδος σπιτιού", "Ρούχο", "Βιβλίο", "Αυτοκίνητο", "Κήπος", "Υπηρεσία", "Άλλο"];
 
   function E(status, msg) { var e = new Error(msg); e.status = status; return e; }
   function rnd(n, abc) {
@@ -70,6 +71,7 @@ var AvliCore = (function () {
     try { await db.batch(SCHEMA.slice(0, 11).map(function (s) { return db.prepare(s); })); } catch (e) { }
     for (var i = 0; i < cols.length; i++) { try { await db.prepare(cols[i]).run(); } catch (e) { } }
     await db.batch(SCHEMA.map(function (s) { return db.prepare(s); }));
+    try { await db.batch(OLDNAMES.map(function (p) { return db.prepare("UPDATE posts SET category=? WHERE category=?").bind(p[1], p[0]); }).concat([db.prepare("UPDATE posts SET kind='Φωτογραφία' WHERE kind='Φωτογραφίες'")])); } catch (e) { }
     ready = true;
   }
   async function clean(db, now) {
@@ -342,8 +344,11 @@ var AvliCore = (function () {
       var where = "p.section=? AND m.banned=0 AND (p.hidden=0 OR p.member_id=?)", args = [sec2, me.id];
       if (query.country) { where += " AND p.country=?"; args.push(cc(query.country)); }
       if (query.area) { where += " AND p.area=?"; args.push(str(query.area, 60)); }
-      if (query.kind) { where += " AND p.kind=?"; args.push(str(query.kind, 30)); }
-      if (query.category) { where += " AND p.category=?"; args.push(str(query.category, 40)); }
+      var stdK = sec2 === "market" ? KINDS_MARKET : KINDS_AVLI.slice(0, -1), stdC = CATS.slice(0, -1);
+      if (query.kind === "Άλλο") { where += " AND p.kind NOT IN (" + stdK.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdK); }
+      else if (query.kind) { where += " AND p.kind=?"; args.push(str(query.kind, 30)); }
+      if (query.category === "Άλλο") { where += " AND p.category NOT IN (" + stdC.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdC); }
+      else if (query.category) { where += " AND p.category=?"; args.push(str(query.category, 40)); }
       if (query.member) { where += " AND p.member_id=?"; args.push(str(query.member, 20)); }
       if (query.search) { where += " AND (p.title LIKE ? OR p.body LIKE ? OR p.area LIKE ?)"; var s = "%" + str(query.search, 60) + "%"; args.push(s, s, s); }
       if (query.before) { where += " AND p.created < ?"; args.push(Number(query.before) || now); }
@@ -365,7 +370,7 @@ var AvliCore = (function () {
       var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
       if (!kind) kind = section === "market" ? "Πουλάω" : "Σκέψη";
       if (okKinds.indexOf(kind) < 0 && bad(kind)) throw E(400, BADMSG);
-      var cat = section === "market" ? (str(body.category, 40) || "Άλλα") : "";
+      var cat = section === "market" ? (str(body.category, 40) || "Άλλο") : "";
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
       if (yt === null) throw E(400, "Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");

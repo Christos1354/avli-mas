@@ -46,7 +46,7 @@ textarea{min-height:130px;resize:vertical}
 .who{font-weight:800;cursor:pointer}.when{color:var(--soft);font-size:.8em}
 .badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:.78em;font-weight:800;color:#fff;background:var(--sky)}
 .b-Πουλάω{background:var(--terra)}.b-Ψάχνω{background:var(--sky)}.b-Χαρίζω{background:var(--olive)}.b-Χρειάζομαι{background:var(--plum)}
-.b-Ποίημα{background:var(--plum)}.b-Ιστορία{background:#C0763F}.b-Σκέψη{background:var(--sky)}.b-Φωτογραφίες{background:var(--olive)}.b-Βίντεο{background:#D9534F}.b-Συνταγή{background:#E0A030}
+.b-Ποίημα{background:var(--plum)}.b-Ιστορία{background:#C0763F}.b-Σκέψη{background:var(--sky)}.b-Φωτογραφίες,.b-Φωτογραφία{background:var(--olive)}.b-Βίντεο{background:#D9534F}.b-Συνταγή{background:#E0A030}
 .title{font-size:1.2em;font-weight:800;margin:8px 0 4px}
 .body{white-space:pre-wrap;word-wrap:break-word}
 .poem{font-family:Georgia,"Times New Roman",serif;font-style:italic;text-align:center;font-size:1.08em;background:#FBF3FF;border-radius:16px;padding:16px}
@@ -214,9 +214,10 @@ var AvliCore = (function () {
     "CREATE INDEX IF NOT EXISTS i_msg ON messages(to_id, from_id)"
   ];
   var ready = false;
-  var KINDS_AVLI = ["Σκέψη", "Ποίημα", "Ιστορία", "Φωτογραφίες", "Βίντεο", "Συνταγή", "Άλλο"];
+  var KINDS_AVLI = ["Σκέψη", "Ποίημα", "Ιστορία", "Φωτογραφία", "Βίντεο", "Συνταγή", "Άλλο"];
+  var OLDNAMES = [["Σπίτια","Σπίτι"],["Διαμερίσματα","Διαμέρισμα"],["Οικόπεδα","Οικόπεδο"],["Χωράφια","Χωράφι"],["Έπιπλα","Έπιπλο"],["Ηλεκτρικές συσκευές","Ηλεκτρική συσκευή"],["Είδη σπιτιού","Είδος σπιτιού"],["Ρούχα","Ρούχο"],["Βιβλία","Βιβλίο"],["Αυτοκίνητα","Αυτοκίνητο"],["Υπηρεσίες","Υπηρεσία"],["Άλλα","Άλλο"]];
   var KINDS_MARKET = ["Πουλάω", "Ψάχνω", "Χαρίζω", "Χρειάζομαι"];
-  var CATS = ["Σπίτια", "Διαμερίσματα", "Οικόπεδα", "Χωράφια", "Έπιπλα", "Ηλεκτρικές συσκευές", "Είδη σπιτιού", "Ρούχα", "Βιβλία", "Αυτοκίνητα", "Κήπος", "Υπηρεσίες", "Άλλα"];
+  var CATS = ["Σπίτι", "Διαμέρισμα", "Οικόπεδο", "Χωράφι", "Έπιπλο", "Ηλεκτρική συσκευή", "Είδος σπιτιού", "Ρούχο", "Βιβλίο", "Αυτοκίνητο", "Κήπος", "Υπηρεσία", "Άλλο"];
 
   function E(status, msg) { var e = new Error(msg); e.status = status; return e; }
   function rnd(n, abc) {
@@ -262,6 +263,7 @@ var AvliCore = (function () {
     try { await db.batch(SCHEMA.slice(0, 11).map(function (s) { return db.prepare(s); })); } catch (e) { }
     for (var i = 0; i < cols.length; i++) { try { await db.prepare(cols[i]).run(); } catch (e) { } }
     await db.batch(SCHEMA.map(function (s) { return db.prepare(s); }));
+    try { await db.batch(OLDNAMES.map(function (p) { return db.prepare("UPDATE posts SET category=? WHERE category=?").bind(p[1], p[0]); }).concat([db.prepare("UPDATE posts SET kind='Φωτογραφία' WHERE kind='Φωτογραφίες'")])); } catch (e) { }
     ready = true;
   }
   async function clean(db, now) {
@@ -534,8 +536,11 @@ var AvliCore = (function () {
       var where = "p.section=? AND m.banned=0 AND (p.hidden=0 OR p.member_id=?)", args = [sec2, me.id];
       if (query.country) { where += " AND p.country=?"; args.push(cc(query.country)); }
       if (query.area) { where += " AND p.area=?"; args.push(str(query.area, 60)); }
-      if (query.kind) { where += " AND p.kind=?"; args.push(str(query.kind, 30)); }
-      if (query.category) { where += " AND p.category=?"; args.push(str(query.category, 40)); }
+      var stdK = sec2 === "market" ? KINDS_MARKET : KINDS_AVLI.slice(0, -1), stdC = CATS.slice(0, -1);
+      if (query.kind === "Άλλο") { where += " AND p.kind NOT IN (" + stdK.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdK); }
+      else if (query.kind) { where += " AND p.kind=?"; args.push(str(query.kind, 30)); }
+      if (query.category === "Άλλο") { where += " AND p.category NOT IN (" + stdC.map(function () { return "?"; }).join(",") + ")"; args = args.concat(stdC); }
+      else if (query.category) { where += " AND p.category=?"; args.push(str(query.category, 40)); }
       if (query.member) { where += " AND p.member_id=?"; args.push(str(query.member, 20)); }
       if (query.search) { where += " AND (p.title LIKE ? OR p.body LIKE ? OR p.area LIKE ?)"; var s = "%" + str(query.search, 60) + "%"; args.push(s, s, s); }
       if (query.before) { where += " AND p.created < ?"; args.push(Number(query.before) || now); }
@@ -557,7 +562,7 @@ var AvliCore = (function () {
       var okKinds = section === "market" ? KINDS_MARKET : KINDS_AVLI;
       if (!kind) kind = section === "market" ? "Πουλάω" : "Σκέψη";
       if (okKinds.indexOf(kind) < 0 && bad(kind)) throw E(400, BADMSG);
-      var cat = section === "market" ? (str(body.category, 40) || "Άλλα") : "";
+      var cat = section === "market" ? (str(body.category, 40) || "Άλλο") : "";
       var title = str(body.title, 120), text = str(body.body, 6000);
       var yt = ytId(body.youtube);
       if (yt === null) throw E(400, "Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
@@ -688,7 +693,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "1-12-2026 10:15";
+var VERSION = "14-12-2026 17:30";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1293,16 +1298,16 @@ function renderNew() {
     return;
   }
   var isM = d.section === "market", kinds = isM ? S.ping.market : S.ping.kinds;
-  var labels = { "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι", "Σκέψη": "💭 Σκέψη", "Ποίημα": "📜 Ποίημα", "Ιστορία": "📖 Ιστορία", "Φωτογραφίες": "📷 Φωτογραφίες", "Βίντεο": "🎬 Βίντεο", "Συνταγή": "🍲 Συνταγή", "Άλλο": "✨ Άλλο" };
+  var labels = { "Πουλάω": "🏷️ Πουλάω", "Ψάχνω": "🔍 Ψάχνω", "Χαρίζω": "🎁 Χαρίζω", "Χρειάζομαι": "🙋 Χρειάζομαι", "Σκέψη": "💭 Σκέψη", "Ποίημα": "📜 Ποίημα", "Ιστορία": "📖 Ιστορία", "Φωτογραφία": "📷 Φωτογραφία", "Βίντεο": "🎬 Βίντεο", "Συνταγή": "🍲 Συνταγή" };
   var h = demoBanner() + '<div class="card"><h2 style="margin-top:0">' + (isM ? "🧺 Νέα αγγελία στο παζάρι της παρέας στην αυλή μας" : "🏡 Νέα ανάρτηση") + '</h2>' +
-    '<label>Είδος</label><div class="chips">' + kinds.map(function (k) { return '<button class="chip ' + (d.kind === k && !d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.kind=\'' + k + '\';S.draft.ownKind=false;renderNew()">' + labels[k] + '</button>'; }).join("") +
-    '<button class="chip ' + (d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.ownKind=true;renderNew()">✏️ Κάτι άλλο</button></div>' +
-    (d.ownKind ? '<input type="text" id="downkind" maxlength="30" placeholder="' + (isM ? "π.χ. Ανταλλάζω, Νοικιάζω, Δανείζω" : "π.χ. Ανέκδοτο, Ευχή, Ανάμνηση") + '" value="' + esc(d.ownKindText || "") + '" style="margin-top:6px">' : "");
+    '<label>Είδος</label><div class="chips">' + kinds.filter(function (k) { return k !== "Άλλο"; }).map(function (k) { return '<button class="chip ' + (d.kind === k && !d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.kind=\'' + k + '\';S.draft.ownKind=false;renderNew()">' + labels[k] + '</button>'; }).join("") +
+    '<button class="chip ' + (d.ownKind ? "on" : "") + '" onclick="saveDraft();S.draft.ownKind=true;renderNew()">✏️ Άλλο (γράψε εσύ τι)</button></div>' +
+    (d.ownKind ? '<input type="text" id="downkind" maxlength="30" placeholder="' + (isM ? "Γράψε τι, π.χ. Ανταλλάζω, Νοικιάζω, Δανείζω" : "Γράψε τι, π.χ. Ανέκδοτο, Ευχή, Ανάμνηση") + '" value="' + esc(d.ownKindText || "") + '" style="margin-top:6px">' : "");
   if (isM) {
     var ownCat = d.category && S.ping.cats.indexOf(d.category) < 0;
-    h += '<label>Κατηγορία</label><select id="dcat" onchange="document.getElementById(\'dcatown\').style.display=this.value===\'__o\'?\'block\':\'none\'">' + S.ping.cats.map(function (c) { return '<option ' + (d.category === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") +
-      '<option value="__o"' + (ownCat ? " selected" : "") + '>✏️ Δική μου κατηγορία…</option></select>' +
-      '<input type="text" id="dcatown" maxlength="40" placeholder="Γράψε την κατηγορία, π.χ. Πουλιά" value="' + esc(ownCat ? d.category : "") + '" style="margin-top:8px;display:' + (ownCat ? "block" : "none") + '">';
+    h += '<label>Κατηγορία</label><select id="dcat" onchange="document.getElementById(\'dcatown\').style.display=this.value===\'__o\'?\'block\':\'none\'">' + S.ping.cats.filter(function (c) { return c !== "Άλλο"; }).map(function (c) { return '<option ' + (d.category === c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("") +
+      '<option value="__o"' + (ownCat || d.category === "Άλλο" ? " selected" : "") + '>✏️ Άλλο (γράψε εσύ τι)</option></select>' +
+      '<input type="text" id="dcatown" maxlength="40" placeholder="Γράψε τι, π.χ. Παπαγάλος, Ποδήλατο, Εργαλείο" value="' + esc(ownCat ? d.category : "") + '" style="margin-top:8px;display:' + (ownCat || d.category === "Άλλο" ? "block" : "none") + '">';
     h += '<label>Τίτλος</label><input type="text" id="dtitle" maxlength="120" placeholder="π.χ. Διαμέρισμα 2 υπνοδωματίων" value="' + esc(d.title || "") + '">';
     if (d.kind !== "Χαρίζω") h += '<label>' + (d.kind === "Πουλάω" ? "Τιμή" : "Ποσό που διαθέτω (προαιρετικά)") + '</label><input type="text" id="dprice" maxlength="40" placeholder="π.χ. 120 €" value="' + esc(d.price || "") + '">';
     var regs = REGIONS[curCountry()] || [], ar = d.area != null ? d.area : (S.me.area || ""), other = ar && regs.indexOf(ar) < 0;
@@ -1328,7 +1333,7 @@ function saveDraft() {
   var ok = document.getElementById("downkind"); if (ok) d.ownKindText = ok.value;
   ["title", "body", "price", "area"].forEach(function (k) { var el = document.getElementById("d" + k); if (el) d[k] = el.value; });
   var asel = document.getElementById("dareasel"); if (asel && asel.value !== "__o") d.area = asel.value;
-  var c = document.getElementById("dcat"); if (c) d.category = c.value === "__o" ? document.getElementById("dcatown").value.trim() : c.value;
+  var c = document.getElementById("dcat"); if (c) d.category = c.value === "__o" ? (document.getElementById("dcatown").value.trim() || "Άλλο") : c.value;
   var y = document.getElementById("dyt"); if (y) d.youtube = y.value;
 }
 async function addPhotos(input) {
@@ -1342,7 +1347,7 @@ async function publish() {
   if (d.youtube && !AvliCore.ytId(d.youtube)) return toast("Ο σύνδεσμος βίντεο δεν είναι από το YouTube.");
   b.disabled = true; b.textContent = "Ανεβαίνει…";
   try {
-    d.country = curCountry(); var body = Object.assign({}, d); if (d.ownKind) { if (!(d.ownKindText || "").trim()) { b.disabled = false; b.textContent = "Δημοσίευση"; return toast("Γράψε το είδος, π.χ. Ανταλλάζω"); } body.kind = d.ownKindText.trim(); }
+    d.country = curCountry(); var body = Object.assign({}, d); if (d.ownKind) body.kind = (d.ownKindText || "").trim() || "Άλλο";
     var pr = await api("post", { body: body });
     var sec = d.section; S.draft = null; if (pr.pending) modal('<div style="text-align:center"><div style="font-size:3em">🌼</div><h3>Ευχαριστούμε!</h3><p>Η ανάρτησή σου θα φανεί σε όλους μόλις την εγκρίνει ο διαχειριστής. Στα πρώτα βήματα στην Αυλή, οι φωτογραφίες και τα βίντεο περνούν από μια σύντομη ματιά.</p><button class="btn big olive" onclick="closeModal()">Εντάξει</button></div>'); else toast("Δημοσιεύτηκε! 🌻"); S.filters.avli = ""; S.filters.market = ""; S.filters.cat = ""; S.filters.search = ""; go(sec);
   } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Δημοσίευση"; }
