@@ -7,6 +7,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Η Αυλή μας">
 <title>Η Αυλή μας</title>
+<meta name="description" content="Μια ζεστή παρέα φίλων: σκέψεις, ποιήματα, φωτογραφίες, το παζάρι της παρέας και μια γωνιά για ξεκούραση. Μπαίνεις μόνο με το όνομά σου.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://avli-mas.pages.dev/">
+<meta property="og:title" content="Η Αυλή μας 🌻">
+<meta property="og:description" content="Μια ζεστή παρέα φίλων: σκέψεις, ποιήματα, φωτογραφίες, το παζάρι της παρέας και μια γωνιά για ξεκούραση. Μπαίνεις μόνο με το όνομά σου.">
+<meta property="og:image" content="https://avli-mas.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="el_GR">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -152,10 +162,11 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .door{position:relative;border:0;border-radius:22px;padding:18px 10px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#3B2F2A;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.1);text-align:center;font-family:inherit;font-size:1em}
 .door .dic{font-size:2.6em;line-height:1.1}.door b{font-size:1.05em}.door .dsub{font-size:.75em;opacity:.85}
 .door:active{transform:scale(.97)}
-.breathwrap{position:relative;height:300px;display:flex;align-items:center;justify-content:center}
-.breathc{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFFFFF,#B8C6FF 40%,#C9A7F5 75%,#F7B2D9);box-shadow:0 0 60px rgba(160,140,255,.6);transform:scale(1);will-change:transform}
+.breathwrap{position:relative;height:230px;display:flex;align-items:center;justify-content:center}
+.breathc{width:125px;height:125px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFFFFF,#B8C6FF 40%,#C9A7F5 75%,#F7B2D9);box-shadow:0 0 60px rgba(160,140,255,.6);transform:scale(1);will-change:transform}
 .breathc.go{animation:brcyc 12s ease-in-out infinite}
-@keyframes brcyc{0%{transform:scale(1)}33.3%{transform:scale(1.6)}50%{transform:scale(1.6)}100%{transform:scale(1)}}
+@keyframes brcyc{0%{transform:scale(1);animation-timing-function:ease-in-out}33.3%{transform:scale(1.45);animation-timing-function:ease-out}41.7%{transform:scale(1.65);animation-timing-function:ease-in-out}100%{transform:scale(1)}}
+.bsteps{display:grid;gap:6px;text-align:left}.bsteps div{background:rgba(255,255,255,.85);border-radius:12px;padding:8px 12px;font-size:1.02em;border:2px solid transparent;transition:all .3s}.bsteps i{float:right;font-style:normal;color:var(--soft);font-weight:700}.bsteps div.on{border-color:#7F7FD5;background:#fff;box-shadow:0 2px 8px rgba(127,127,213,.3)}
 .scene{cursor:zoom-in}
 .fsbtn{position:absolute;left:12px;bottom:12px;border:0;border-radius:999px;height:58px;padding:0 18px;font-size:1.05em;font-weight:800;background:rgba(255,255,255,.88);cursor:pointer;font-family:inherit;color:#3B2F2A}
 #fsv{position:fixed;inset:0;z-index:9999;background:#000;display:none}#fsv.on{display:block}#fsv canvas{width:100%;height:100%;display:block}
@@ -792,7 +803,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "16-12-2026 15:30";
+var VERSION = "16-12-2026 16:00";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", help: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1133,7 +1144,7 @@ function renderInfo() {
   h += sec("➕", "Πώς κάνω ανάρτηση", '<ol style="padding-left:22px"><li>Πατάς το μεγάλο <b>+</b> κάτω στη μέση.</li><li>Διαλέγεις «Ανάρτηση στην Αυλή» ή «Αγγελία στο παζάρι της παρέας».</li><li>Διαλέγεις είδος (π.χ. Ποίημα), γράφεις και προσθέτεις έως 4 φωτογραφίες.</li><li>Πατάς «Δημοσίευση».</li></ol><p class="hint">🎬 Για βίντεο: το ανεβάζεις πρώτα στο YouTube και επικολλάς εδώ τον σύνδεσμο.</p>');
   h += sec("❤️", "Καρδιά, κερί και σχόλια", '<p><b>❤️</b> σημαίνει «μου αρέσει». <b>🕯️</b> σημαίνει «σε σκέφτομαι», για στιγμές συγκίνησης, προσευχής ή συμπαράστασης. Με το <b>💬</b> γράφεις ένα καλό λόγο.</p>');
   h += sec("🌱", "Ο Κήπος της παρέας", '<p>Πάτα <b>🌱 Κήπος</b> κάτω. Διάλεξε ένα λουλούδι ή μια ελιά και φύτεψέ το. Κάθε μέρα που το ποτίζεις μεγαλώνει, και σε 12 ποτίσματα ανθίζει ολόκληρο.</p><p>Μπορείς να ποτίσεις και τα λουλούδια των φίλων σου· θα δουν ότι τους πότισες. Όταν δύο ή περισσότεροι ποτίσουν ένα λουλούδι την ίδια μέρα, έρχεται μια πεταλούδα 🦋. Αν ξεχάσεις, το λουλούδι διψάει λίγο, αλλά δεν μαραίνεται ποτέ.</p>');
-  h += sec("🌈", "Ξεκούραση", '<p>Πάτα <b>🌈 Ξεκούραση</b> κάτω: <b>Ανάσα</b> με οδηγό, <b>Γαλήνη</b> με τοπία, σκέψη της ημέρας και τρία ευχαριστώ, <b>Ήχοι της φύσης</b>, <b>Ένας καλός λόγος</b> που ταξιδεύει ανώνυμα σε έναν φίλο, <b>Χρώματα</b>, <b>Ο ουρανός απόψε</b> και <b>Ήρεμο παζλ</b>.</p>');
+  h += sec("🌈", "Ξεκούραση", '<p>Πάτα <b>🌈 Ξεκούραση</b> κάτω: <b>Ανάσα</b> με οδηγό (εισπνοή, λίγο ακόμη αέρα, εκπνοή από το στόμα), <b>Γαλήνη</b> με τοπία, σκέψη της ημέρας και τρία ευχαριστώ, <b>Ήχοι της φύσης</b>, <b>Ένας καλός λόγος</b> που ταξιδεύει ανώνυμα σε έναν φίλο, <b>Χρώματα</b>, <b>Ο ουρανός απόψε</b> και <b>Ήρεμο παζλ</b>.</p>');
   h += sec("🌐", "Η Αυλή στη γλώσσα σου", '<p>Η Αυλή ανοίγει μόνη της στη γλώσσα του κινητού σου. Για να αλλάξεις γλώσσα, πάτησε το <b>🌐</b> πάνω δεξιά.</p><p>Κάτω από κάθε ανάρτηση υπάρχει το <b>«🌐 Μετάφραση»</b>: έτσι διαβάζεις στη γλώσσα σου ό,τι έγραψε ένας φίλος σε άλλη γλώσσα.</p>');
   h += sec("🌍", "Αυλές σε όλες τις χώρες", '<p>Κάθε χώρα έχει τη <b>δική της αυλή</b> και το δικό της παζάρι, για να βλέπεις αναρτήσεις και αγγελίες από τον τόπο σου. Τα μέλη είναι κοινά σε όλες.</p><p>Στην κορυφή της Αυλής πατάς <b>«🌍 αλλαγή»</b> και διαλέγεις χώρα. Ό,τι δημοσιεύσεις μπαίνει στην αυλή της χώρας που βλέπεις εκείνη τη στιγμή. Τη χώρα όπου ζεις την ορίζεις στο «🙂 Εγώ».</p>');
   h += sec("🧺", "Το παζάρι της παρέας στην αυλή μας", '<p>Τέσσερις επιλογές: <b>🏷️ Πουλάω, 🔍 Ψάχνω, 🎁 Χαρίζω, 🙋 Χρειάζομαι</b>. Υπάρχουν κατηγορίες (σπίτια, διαμερίσματα, οικόπεδα, χωράφια, έπιπλα, είδη σπιτιού κ.ά.) και αναζήτηση.</p><p>Με το «✉️ Μήνυμα» μιλάς ιδιωτικά με τον κάτοχο της αγγελίας. <b>Τα χρήματα δεν περνούν από την Αυλή.</b> Συμφωνείτε απευθείας μεταξύ σας.</p>');
@@ -2337,16 +2348,18 @@ var RELAX_PAGES = {
   breath: function () {
     var dur = S.brDur || 3;
     $app.innerHTML = rxHead("🌬️", "Ανάσα") +
-      '<div class="card" style="text-align:center;background:linear-gradient(180deg,#EAF4FF,#FDF0FF)">' +
+      '<div class="card" style="text-align:center;background:linear-gradient(180deg,#EAF4FF,#FDF0FF);padding:12px 14px">' +
+      '<div class="bsteps"><div id="bs0">👃 <b>Εισπνοή</b> από τη μύτη <i>4″</i></div><div id="bs1">➕ <b>Λίγο ακόμη</b> αέρα <i>1″</i></div><div id="bs2">👄 <b>Εκπνοή</b> από το στόμα, αργά <i>7″</i></div></div>' +
       '<div class="breathwrap"><div class="breathc" id="bc"></div><div class="breatht" id="bt">Έτοιμος;</div></div>' +
-      '<div id="bleft" class="hint" style="min-height:1.5em"></div>' +
-      '<div id="bctl"><label>Πόση ώρα;</label><div class="chips" style="justify-content:center">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
-      '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:14px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
-      '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα.</p></div>' +
-      '<details class="card" id="bexpl" style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Γιατί ηρεμεί; Τι λένε οι ειδικοί</summary>' +
-      '<p>Όταν αναπνέουμε <b>αργά, περίπου 5–6 ανάσες το λεπτό</b>, και αφήνουμε την <b>εκπνοή να κρατά περισσότερο</b> από την εισπνοή, ενεργοποιείται το «παρασυμπαθητικό» νευρικό σύστημα, το σύστημα της ξεκούρασης του οργανισμού, κυρίως μέσω του πνευμονογαστρικού νεύρου.</p>' +
-      '<p>Οι μελέτες δείχνουν ότι η αργή αναπνοή:</p><ul style="padding-left:22px"><li>χαμηλώνει τους παλμούς της καρδιάς</li><li>αυξάνει τη «μεταβλητότητα του καρδιακού ρυθμού», ένδειξη καλής ισορροπίας του νευρικού συστήματος</li><li>μειώνει το άγχος και τον θυμό και φέρνει αίσθημα ηρεμίας και καθαρότητας</li></ul>' +
-      '<p class="hint">Πηγές: Zaccaro και συνεργάτες, «How Breath-Control Can Change Your Life», Frontiers in Human Neuroscience, 2018 (συστηματική ανασκόπηση) · Russo και συνεργάτες, «The physiological effects of slow breathing in the healthy human», Breathe, 2017.</p>' +
+      '<div id="bleft" style="min-height:1.5em;font-weight:700;color:#5A4F9F"></div>' +
+      '<div id="bctl"><div class="chips" style="justify-content:center;margin:4px 0">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
+      '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:6px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
+      '<p style="margin:12px 0 0;font-size:.98em;text-align:left"><b>💡 Γιατί;</b> Η δεύτερη μικρή εισπνοή ανοίγει ξανά τις κυψελίδες των πνευμόνων, και η μακριά εκπνοή από το στόμα λέει στο σώμα «είσαι ασφαλής»: η καρδιά ηρεμεί και το άγχος πέφτει μέσα σε λίγα λεπτά.</p></div>' +
+      '<details class="card" style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Τι λένε οι ειδικοί</summary>' +
+      '<p>Αυτή η αναπνοή λέγεται <b>«φυσιολογικός αναστεναγμός»</b>. Το σώμα την κάνει μόνο του, π.χ. όταν ένα παιδί ηρεμεί μετά το κλάμα ή όταν κοιμόμαστε.</p>' +
+      '<p>Σε μελέτη του Πανεπιστημίου Stanford, όσοι έκαναν αυτή την αναπνοή <b>5 λεπτά την ημέρα για έναν μήνα</b> είχαν καλύτερη διάθεση και πιο ήρεμη αναπνοή, περισσότερο ακόμη και από όσους έκαναν διαλογισμό.</p>' +
+      '<p>Η <b>εκπνοή που κρατά περισσότερο</b> από την εισπνοή ενεργοποιεί το «παρασυμπαθητικό» νευρικό σύστημα, το σύστημα της ξεκούρασης, και χαμηλώνει τους παλμούς της καρδιάς.</p>' +
+      '<p class="hint">Πηγές: Balban και συνεργάτες, «Brief structured respiration practices enhance mood and reduce physiological arousal», Cell Reports Medicine, 2023 · Zaccaro και συνεργάτες, «How Breath-Control Can Change Your Life», Frontiers in Human Neuroscience, 2018.</p>' +
       '<p class="hint">Η άσκηση είναι ήπια και ασφαλής για τους περισσότερους. Αν νιώσεις ζάλη, σταμάτα και ανάσανε κανονικά. Δεν αντικαθιστά τη συμβουλή γιατρού.</p></details>' + footer();
   },
   // ---------- Γαλήνη ----------
@@ -2487,21 +2500,21 @@ var breathRun = null;
 function startBreath() {
   var dur = (S.brDur || 3) * 60, end = Date.now() + dur * 1000;
   try { stopAllSounds(); } catch (e) { }
-  document.getElementById("bctl").style.display = "none"; var ex = document.getElementById("bexpl"); if (ex) ex.style.display = "none"; var ht = document.querySelector("#bctl + .hint"); if (ht) ht.style.display = "none";
+  document.getElementById("bctl").style.display = "none";
   var bc = document.getElementById("bc"), bt = document.getElementById("bt"), bl = document.getElementById("bleft");
-  // ο κύκλος μεγαλώνει (4''), μένει (2''), μικραίνει (6''): με κίνηση CSS, ίδια σε όλα τα κινητά
+  // ο κύκλος μεγαλώνει (4''), μεγαλώνει λίγο ακόμη (1''), μικραίνει (7''): με κίνηση CSS, ίδια σε όλα τα κινητά
   bc.classList.remove("go"); void bc.offsetWidth; bc.classList.add("go");
   var t0 = Date.now();
   function tick() {
     if (!bc.isConnected) return;
     var now = Date.now(), rem = Math.max(0, Math.round((end - now) / 1000));
     if (now >= end) {
-      bc.classList.remove("go"); bc.style.transform = "scale(1.15)"; bt.textContent = T("Μπράβο 🌿"); bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>';
-      rxLater(function () { var c = document.getElementById("bctl"); if (c) c.style.display = "block"; var ex2 = document.getElementById("bexpl"); if (ex2) ex2.style.display = "block"; var ht2 = document.querySelector("#bctl + .hint"); if (ht2) ht2.style.display = "block"; }, 2500);
+      bc.classList.remove("go"); bc.style.transform = "scale(1.15)"; [0, 1, 2].forEach(function (i) { var e = document.getElementById("bs" + i); if (e) e.classList.remove("on"); }); bt.textContent = T("Μπράβο 🌿"); bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>';
+      rxLater(function () { var c = document.getElementById("bctl"); if (c) c.style.display = "block"; }, 2500);
       return;
     }
-    var p = ((now - t0) % 12000) / 1000, name = p < 4 ? "Εισπνοή…" : p < 6 ? "Κράτα…" : "Εκπνοή…";
-    if (bt.dataset.ph !== name) { bt.dataset.ph = name; bt.textContent = T(name); }
+    var p = ((now - t0) % 12000) / 1000, name = p < 4 ? "Εισπνοή…" : p < 5 ? "Λίγο ακόμη…" : "Εκπνοή…";
+    if (bt.dataset.ph !== name) { bt.dataset.ph = name; bt.textContent = T(name); [0, 1, 2].forEach(function (i) { var e = document.getElementById("bs" + i); if (e) e.classList.toggle("on", i === (p < 4 ? 0 : p < 5 ? 1 : 2)); }); }
     bl.textContent = T("Απομένουν") + " " + Math.floor(rem / 60) + ":" + ("0" + rem % 60).slice(-2);
     rxLater(tick, 250);
   }
