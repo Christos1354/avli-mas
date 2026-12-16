@@ -153,7 +153,17 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .door .dic{font-size:2.6em;line-height:1.1}.door b{font-size:1.05em}.door .dsub{font-size:.75em;opacity:.85}
 .door:active{transform:scale(.97)}
 .breathwrap{position:relative;height:300px;display:flex;align-items:center;justify-content:center}
-.breathc{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFFFFF,#B8C6FF 40%,#C9A7F5 75%,#F7B2D9);box-shadow:0 0 60px rgba(160,140,255,.6);transition:transform 4s ease-in-out}
+.breathc{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFFFFF,#B8C6FF 40%,#C9A7F5 75%,#F7B2D9);box-shadow:0 0 60px rgba(160,140,255,.6);transform:scale(1);will-change:transform}
+.breathc.go{animation:brcyc 12s ease-in-out infinite}
+@keyframes brcyc{0%{transform:scale(1)}33.3%{transform:scale(1.6)}50%{transform:scale(1.6)}100%{transform:scale(1)}}
+.scene{cursor:zoom-in}
+.fsbtn{position:absolute;left:12px;bottom:12px;border:0;border-radius:999px;height:58px;padding:0 18px;font-size:1.05em;font-weight:800;background:rgba(255,255,255,.88);cursor:pointer;font-family:inherit;color:#3B2F2A}
+#fsv{position:fixed;inset:0;z-index:9999;background:#000;display:none}#fsv.on{display:block}#fsv canvas{width:100%;height:100%;display:block}
+#fsv .fsx{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:0;border-radius:50%;width:60px;height:60px;font-size:1.6em;background:rgba(255,255,255,.85);cursor:pointer}
+.itiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.itile{border:0;border-radius:20px;padding:16px 10px;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-family:inherit;font-size:1em;font-weight:800;color:#3B2F2A;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.08);border:2px solid rgba(255,255,255,.9)}
+.itile .tic{font-size:2.2em;line-height:1.1}.itile.on{outline:4px solid var(--sun)}.itile:active{transform:scale(.97)}
+.ibody{border-radius:20px;padding:16px 18px;margin:-4px 0 16px;box-shadow:0 3px 10px rgba(0,0,0,.08);border:2px solid rgba(255,255,255,.9)}
 .breatht{position:absolute;font-size:1.4em;font-weight:800;color:#4A3F8F;text-shadow:0 1px 0 #fff}
 .scene{position:relative;height:260px;border-radius:22px;overflow:hidden;margin:10px 0 16px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .scene.tall{height:440px}
@@ -782,7 +792,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "14-12-2026 20:15";
+var VERSION = "16-12-2026 15:30";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", help: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1115,7 +1125,8 @@ function drawNav() {
 
 // ---------- οδηγός ----------
 function renderInfo() {
-  var sec = function (ic, t, body, open) { return '<details class="card"' + (open ? " open" : "") + '><summary style="font-weight:800;font-size:1.1em;cursor:pointer">' + ic + " " + t + '</summary><div style="margin-top:10px">' + body + '</div></details>'; };
+  INFO_SECS = [];
+  var sec = function (ic, t, body) { INFO_SECS.push([ic, t, body]); return ""; };
   var h = '<div class="row" style="margin-bottom:12px"><button class="btn small ghost" onclick="closeInfo()">← Πίσω</button><h2 style="margin:0;color:var(--terra)">ℹ️ Οδηγός της Αυλής</h2></div>';
   h += sec("🏡", "Τι είναι η Αυλή μας", (S.ping && S.ping.open ? '<p>Μια ζεστή παρέα, σαν την αυλή του χωριού όπου κάθεται ο κόσμος και μοιράζεται. Εδώ δεν υπάρχουν διαφημίσεις. <b>Μπαίνει όποιος θέλει, μόνο με το όνομά του</b>, και όλοι κρατάμε τους κανόνες της καλοσύνης.</p>' : '<p>Ένας ζεστός, <b>κλειστός κύκλος</b> φίλων, σαν την αυλή του χωριού όπου κάθονται οι γνωστοί και μοιράζονται. Εδώ δεν υπάρχουν διαφημίσεις ούτε ξένοι. Μπαίνει κανείς μόνο με πρόσκληση από κάποιο μέλος.</p>') + '<p>Μοιραζόμαστε σκέψεις, ποιήματα, ιστορίες, συνταγές, φωτογραφίες και βίντεο. Στο παζάρι της παρέας ανταλλάζουμε πράγματα.</p>', true);
   h += sec("🎟️", "Πώς μπαίνω", (S.ping && S.ping.open ? '<p>Πολύ απλά: ανοίγεις την Αυλή, <b>γράφεις το όνομά σου</b>, διαλέγεις τη χώρα σου και πατάς «🌻 Μπαίνω στην Αυλή».</p><p><b>Χωρίς κωδικό, χωρίς email, χωρίς τηλέφωνο.</b> Το κινητό σου σε θυμάται από εκεί και πέρα.</p>' : '<ul style="padding-left:22px"><li><b>Με πρόσκληση:</b> πατάς τον σύνδεσμο που σου έστειλε ένα μέλος και γράφεις το όνομά σου.</li><li><b>Χωρίς πρόσκληση:</b> πατάς «Ζήτα πρόσκληση». Μόλις εγκριθεί, μπαίνεις από την ίδια συσκευή.</li></ul>'));
@@ -1139,8 +1150,17 @@ function renderInfo() {
   h += sec("📱", "Να την έχω σαν εφαρμογή στο κινητό", '<p><b>iPhone:</b> άνοιξε την Αυλή στο Safari → πάτησε το κουμπί κοινοποίησης (τετράγωνο με βέλος) → «Προσθήκη στην οθόνη Αφετηρίας».</p><p><b>Android:</b> άνοιξε την Αυλή στο Chrome → πάτησε τις τρεις τελείες ⋮ → «Προσθήκη στην αρχική οθόνη».</p><p>Θα εμφανιστεί εικονίδιο 🏡 όπως σε κάθε εφαρμογή.</p>');
   h += sec("📜", "Οι κανόνες της Αυλής", rulesHtml());
   h += sec("✏️", "Επικοινωνία", '<p>Για απορίες, ιδέες ή κάποιο πρόβλημα, γράψε μου:</p><button class="btn big sky" onclick="writeMe()">✏️ Γράψε μου</button>');
+  h += '<p class="hint" style="text-align:center;margin:0 0 12px">Πάτα ένα πλαίσιο για να το διαβάσεις.</p><div class="itiles">' + INFO_SECS.map(function (x, i) {
+    return '<button class="itile" style="background:' + INFO_COLS[i % INFO_COLS.length] + '" onclick="openInfoSec(' + i + ')"><span class="tic">' + x[0] + '</span><span>' + x[1] + '</span></button>';
+  }).join("") + '</div>';
   h += footer();
   $app.innerHTML = h;
+}
+var INFO_SECS = [];
+var INFO_COLS = ["linear-gradient(135deg,#FFE3D3,#FFF3E0)", "linear-gradient(135deg,#E3F2FD,#EDE7F6)", "linear-gradient(135deg,#E8F5E9,#F1F8E9)", "linear-gradient(135deg,#FCE4EC,#FFF0F5)", "linear-gradient(135deg,#FFF8D6,#FFF0C2)", "linear-gradient(135deg,#E0F7FA,#E8F5E9)", "linear-gradient(135deg,#F3E5F5,#FCE4EC)", "linear-gradient(135deg,#FFF3E0,#FBE9E7)"];
+function openInfoSec(i) {
+  var x = INFO_SECS[i]; if (!x) return;
+  modal('<div style="background:' + INFO_COLS[i % INFO_COLS.length] + ';margin:-6px -6px 12px;border-radius:16px;padding:14px;text-align:center"><div style="font-size:2.4em">' + x[0] + '</div><h2 style="margin:4px 0 0">' + x[1] + '</h2></div><div style="font-size:1.05em">' + x[2] + '</div><button class="btn big olive" style="margin-top:12px" onclick="closeModal()">Εντάξει</button>');
 }
 
 // ---------- καλωσόρισμα ----------
@@ -1918,7 +1938,8 @@ var RX = { anim: null, timers: [] };
 function rxClear() {
   if (RX.anim) cancelAnimationFrame(RX.anim); RX.anim = null;
   RX.timers.forEach(clearTimeout); RX.timers = [];
-  stopAllSounds();
+  try { stopAllSounds(); } catch (e) { }
+  closeFull();
 }
 function rxLater(fn, ms) { var t = setTimeout(fn, ms); RX.timers.push(t); return t; }
 
@@ -2142,10 +2163,10 @@ function startSound(k, vol) {
 function setVol(k, v) { if (AU.on[k]) AU.on[k].g.gain.setTargetAtTime(v * (SOUND_LV[k] || 1), actx().currentTime, 0.1); }
 function stopSound(k) {
   var x = AU.on[k]; if (!x) return; delete AU.on[k];
-  try { x.g.gain.setTargetAtTime(0, actx().currentTime, 0.3); } catch (e) { }
+  try { x.g.gain.setTargetAtTime(0, AU.ctx.currentTime, 0.3); } catch (e) { }
   setTimeout(function () { x.parts.forEach(function (p) { try { p.stop(); } catch (e) { } }); try { x.g.disconnect(); } catch (e) { } }, 1200);
 }
-function stopAllSounds() { breathTone(null); Object.keys(AU.on).forEach(stopSound); if (AU.pad) { AU.pad.forEach(function (o) { try { o.stop(); } catch (e) { } }); AU.pad = null; } }
+function stopAllSounds() { Object.keys(AU.on).forEach(function (k) { try { stopSound(k); } catch (e) { delete AU.on[k]; } }); if (AU.pad) { AU.pad.forEach(function (o) { try { o.stop(); } catch (e) { } }); AU.pad = null; } }
 function chime() {
   var c = actx(), t = c.currentTime;
   [528, 792, 1056].forEach(function (f, i) {
@@ -2161,19 +2182,6 @@ function softPad(on) {
     var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; g.gain.value = 0.25;
     o.connect(g); g.connect(out); o.start(); lfo(0.05 + i * 0.02, 0.15, g.gain); return o;
   });
-}
-
-// απαλός τόνος που ακολουθεί την ανάσα: ανεβαίνει στην εισπνοή, μένει στην παύση, σβήνει στην εκπνοή
-function breathTone(ph, sec) {
-  var c = actx(), t = c.currentTime, B = AU.bt;
-  if (ph === null) { if (B) { AU.bt = null; B.g.gain.cancelScheduledValues(t); B.g.gain.setTargetAtTime(0, t, 0.4); setTimeout(function () { B.o.forEach(function (o) { try { o.stop(); } catch (e) { } }); try { B.g.disconnect(); } catch (e) { } }, 2500); } return; }
-  if (!B) {
-    var g = c.createGain(), lp = c.createBiquadFilter(); g.gain.value = 0.0001; lp.type = "lowpass"; lp.frequency.value = 500; lp.Q.value = 0.3; lp.connect(g); g.connect(c.destination);
-    B = AU.bt = { g: g, lp: lp, o: [196, 293.66, 392].map(function (f, i) { var o = c.createOscillator(), og = c.createGain(); o.type = i ? "sine" : "triangle"; o.frequency.value = f; og.gain.value = [0.5, 0.3, 0.18][i]; o.connect(og); og.connect(lp); o.start(); return o; }) };
-  }
-  var G = B.g.gain, Fq = B.lp.frequency; G.cancelScheduledValues(t); Fq.cancelScheduledValues(t); G.setValueAtTime(Math.max(G.value, 0.0001), t); Fq.setValueAtTime(Fq.value, t);
-  if (ph === "in") { G.linearRampToValueAtTime(0.09, t + sec); Fq.linearRampToValueAtTime(1100, t + sec); }
-  else if (ph === "out") { G.linearRampToValueAtTime(0.012, t + sec); Fq.linearRampToValueAtTime(450, t + sec); }
 }
 
 // ---------- τυχαιότητα με σπόρο (για σταθερές ζωγραφιές) ----------
@@ -2248,9 +2256,9 @@ function drawScene(x, w, h, kind, t) {
 }
 function animScene(canvas, kind) {
   var x = canvas.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
-  function size() { canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr; }
+  function size() { canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr); }
   size();
-  (function loop(t) { if (!canvas.isConnected) return; if (canvas.width !== canvas.clientWidth * dpr) size(); x.setTransform(1, 0, 0, 1, 0, 0); x.scale(dpr, dpr); drawScene(x, canvas.clientWidth, canvas.clientHeight, kind, t || 0); RX.anim = requestAnimationFrame(loop); })(0);
+  (function loop(t) { if (!canvas.isConnected) return; if (canvas.width !== Math.round(canvas.clientWidth * dpr) || canvas.height !== Math.round(canvas.clientHeight * dpr)) size(); try { x.setTransform(dpr, 0, 0, dpr, 0, 0); drawScene(x, canvas.clientWidth, canvas.clientHeight, kind, t || 0); } catch (e) { } RX.anim = requestAnimationFrame(loop); })(0);
 }
 
 // ---------- σκέψεις της ημέρας ----------
@@ -2327,13 +2335,12 @@ function rxHead(ic, t) { return '<div class="row" style="margin-bottom:10px"><bu
 var RELAX_PAGES = {
   // ---------- Ανάσα ----------
   breath: function () {
-    var dur = S.brDur || 3, snd = S.brSnd == null ? "tone" : S.brSnd;
+    var dur = S.brDur || 3;
     $app.innerHTML = rxHead("🌬️", "Ανάσα") +
       '<div class="card" style="text-align:center;background:linear-gradient(180deg,#EAF4FF,#FDF0FF)">' +
       '<div class="breathwrap"><div class="breathc" id="bc"></div><div class="breatht" id="bt">Έτοιμος;</div></div>' +
       '<div id="bleft" class="hint" style="min-height:1.5em"></div>' +
       '<div id="bctl"><label>Πόση ώρα;</label><div class="chips" style="justify-content:center">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
-      '<label>Ήχος</label><div class="chips" style="justify-content:center">' + [["", "🔇 Χωρίς"], ["tone", "🎵 Απαλός τόνος"], ["waves", "🌊 Κύματα"], ["rain", "🌧️ Βροχή"], ["birds", "🐦 Πουλιά"]].map(function (o) { return '<button class="chip ' + (snd === o[0] ? "on" : "") + '" onclick="S.brSnd=\'' + o[0] + '\';RELAX_PAGES.breath()">' + o[1] + '</button>'; }).join("") + '</div>' +
       '<button class="btn big" style="background:linear-gradient(135deg,#7F7FD5,#86A8E7);margin-top:14px" onclick="startBreath()">▶ Ξεκίνα</button></div>' +
       '<p class="hint">Εισπνοή από τη μύτη 4 δευτερόλεπτα, μικρή παύση, και αργή εκπνοή 6 δευτερόλεπτα.</p></div>' +
       '<details class="card" id="bexpl" style="background:#F3F6FF"><summary style="font-weight:800;cursor:pointer">🔬 Γιατί ηρεμεί; Τι λένε οι ειδικοί</summary>' +
@@ -2348,14 +2355,14 @@ var RELAX_PAGES = {
     var past = Object.keys(th).filter(function (d) { return d !== today; }).sort().reverse().slice(0, 7);
     $app.innerHTML = rxHead("🌅", "Γαλήνη") +
       '<div class="chips">' + [["sea", "🌅 Θάλασσα"], ["forest", "🌲 Δάσος"], ["stars", "🌌 Αστέρια"]].map(function (o) { return '<button class="chip ' + (sc === o[0] ? "on" : "") + '" onclick="S.calmScene=\'' + o[0] + '\';RELAX_PAGES.calm()">' + o[1] + '</button>'; }).join("") + '</div>' +
-      '<div class="scene"><canvas id="cv"></canvas><button class="sndbtn" id="csnd" onclick="toggleCalmSound()">' + (AU.on.calm ? "🔊" : "🔈") + '</button></div>' +
+      '<div class="scene" onclick="if(event.target.tagName===\'CANVAS\')openFull(\'' + sc + '\')"><canvas id="cv"></canvas><button class="fsbtn" onclick="openFull(\'' + sc + '\')">⛶ Όλη η οθόνη</button><button class="sndbtn" id="csnd" onclick="toggleCalmSound()">' + (AU.on.calm ? "🔊" : "🔈") + '</button></div>' +
       '<div class="card quote"><div class="hint">✨ Η σκέψη της ημέρας</div><p class="qt">«' + esc(w[0]) + '»</p><div class="qa">— ' + esc(w[1]) + '</div></div>' +
       '<div class="card" style="background:#FFFBEA"><h3 style="margin-top:0">🙏 Τρία ευχαριστώ για σήμερα</h3><p class="hint">Τρία μικρά πράγματα που σε χαροποίησαν σήμερα. Μένουν μόνο στη συσκευή σου.</p>' +
       [0, 1, 2].map(function (i) { return '<input type="text" class="thx" maxlength="120" data-u placeholder="' + (i + 1) + '. ' + ["π.χ. ο καφές το πρωί", "π.χ. ένα τηλεφώνημα από φίλο", "π.χ. ο ήλιος στο μπαλκόνι"][i] + '" value="' + esc(mine[i] || "") + '" style="margin-top:8px">'; }).join("") +
       '<button class="btn big olive" onclick="saveThanks()">💛 Κράτα τα</button>' +
       (past.length ? '<details style="margin-top:10px"><summary><b>Τα ευχαριστώ των προηγούμενων ημερών</b></summary>' + past.map(function (d) { return '<div class="cm"><b>' + d.split("-").reverse().join("/") + '</b><div data-u>' + th[d].filter(Boolean).map(esc).join(" · ") + '</div></div>'; }).join("") + '</details>' : "") + '</div>' + footer();
-    animScene(document.getElementById("cv"), sc);
-    if (S.calmSound) { S.calmSound = false; toggleCalmSound(); }
+    try { animScene(document.getElementById("cv"), sc); } catch (e) { }
+    if (S.calmSound) { S.calmSound = false; try { toggleCalmSound(); } catch (e) { } }
   },
   // ---------- Ήχοι ----------
   sounds: function () {
@@ -2411,18 +2418,10 @@ var RELAX_PAGES = {
   sky: function () {
     var m = moonInfo();
     $app.innerHTML = rxHead("🌌", "Ο ουρανός απόψε") +
-      '<div class="scene tall"><canvas id="skycv"></canvas><button class="sndbtn" onclick="S.skyPad=!S.skyPad;softPad(S.skyPad);this.textContent=S.skyPad?\'🔊\':\'🔈\'">' + (S.skyPad ? "🔊" : "🔈") + '</button></div>' +
+      '<div class="scene tall" onclick="if(event.target.tagName===\'CANVAS\')openFull(\'sky\')"><canvas id="skycv"></canvas><button class="fsbtn" onclick="openFull(\'sky\')">⛶ Όλη η οθόνη</button><button class="sndbtn" onclick="S.skyPad=!S.skyPad;softPad(S.skyPad);this.textContent=S.skyPad?\'🔊\':\'🔈\'">' + (S.skyPad ? "🔊" : "🔈") + '</button></div>' +
       '<div class="card quote" style="background:#EEF0FF"><div class="hint">🌙 Η Σελήνη απόψε</div><p class="qt" style="font-style:normal"><b>' + m.name + '</b> · φωτισμένη ' + Math.round(m.illum * 100) + '%</p><div class="hint">Κοίτα για λίγο τον ουρανό. Το ίδιο φεγγάρι το βλέπουν απόψε όλοι οι άνθρωποι της γης.</div></div>' + footer();
-    if (S.skyPad) { softPad(false); softPad(true); }
-    var cv = document.getElementById("skycv"), x = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), shoot = null;
-    (function loop(t) {
-      if (!cv.isConnected) return;
-      var w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w * dpr) { cv.width = w * dpr; cv.height = h * dpr; }
-      x.setTransform(dpr, 0, 0, dpr, 0, 0); drawScene(x, w, h, "stars", t || 0); drawMoon(x, w * 0.72, h * 0.26, Math.min(w, h) * 0.12, m);
-      if (!shoot && Math.random() < 0.004) shoot = { x: Math.random() * w * 0.6, y: Math.random() * h * 0.3, life: 0 };
-      if (shoot) { shoot.life += 1; var px = shoot.x + shoot.life * 7, py = shoot.y + shoot.life * 3; x.strokeStyle = "rgba(255,255,255," + (1 - shoot.life / 40) + ")"; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py); x.lineTo(px - 40, py - 17); x.stroke(); if (shoot.life > 40) shoot = null; }
-      RX.anim = requestAnimationFrame(loop);
-    })(0);
+    if (S.skyPad) { try { softPad(false); softPad(true); } catch (e) { } }
+    skyLoop(document.getElementById("skycv"), m);
   },
   // ---------- Παζλ ----------
   puzzle: function () {
@@ -2444,24 +2443,69 @@ var RELAX_PAGES = {
   }
 };
 // ---------- βοηθητικά των σελίδων ----------
+// ο νυχτερινός ουρανός: αστέρια, η Σελήνη του σήμερα και πού και πού ένα αργό πεφταστέρι
+function skyLoop(cv, m) {
+  var x = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), shoot = null;
+  (function loop(t) {
+    if (!cv.isConnected) return;
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (w && h) {
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      try {
+        x.setTransform(dpr, 0, 0, dpr, 0, 0); drawScene(x, w, h, "stars", t || 0); drawMoon(x, w * 0.7, h * 0.24, Math.min(w, h) * 0.13, m);
+        if (!shoot && Math.random() < 0.003) shoot = { x: Math.random() * w * 0.6, y: Math.random() * h * 0.3, life: 0 };
+        if (shoot) { shoot.life += 1; var L = 110, px = shoot.x + shoot.life * 3, py = shoot.y + shoot.life * 1.3, a = shoot.life < 15 ? shoot.life / 15 : 1 - (shoot.life - 15) / (L - 15); x.strokeStyle = "rgba(255,255,255," + Math.max(0, a) + ")"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px - 60, py - 26); x.stroke(); if (shoot.life > L) shoot = null; }
+      } catch (e) { }
+    }
+    var id = requestAnimationFrame(loop); if (cv.id === "fscv") FS.anim = id; else RX.anim = id;
+  })(0);
+}
+// μόνο η εικόνα, σε όλη την οθόνη
+var FS = { anim: null };
+function openFull(kind) {
+  var d = document.getElementById("fsv");
+  if (!d) { d = document.createElement("div"); d.id = "fsv"; document.body.appendChild(d); }
+  d.innerHTML = '<canvas id="fscv"></canvas><button class="fsx" onclick="closeFull()" aria-label="κλείσιμο">✕</button>';
+  d.className = "on"; d.onclick = function (e) { if (e.target.tagName === "CANVAS") closeFull(); };
+  var cv = document.getElementById("fscv");
+  try { if (d.requestFullscreen) d.requestFullscreen().catch(function () { }); } catch (e) { }
+  if (kind === "sky") { skyLoop(cv, moonInfo()); return; }
+  var x = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  (function loop(t) {
+    if (!cv.isConnected) return;
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (w && h) { if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } try { x.setTransform(dpr, 0, 0, dpr, 0, 0); drawScene(x, w, h, kind, t || 0); } catch (e) { } }
+    FS.anim = requestAnimationFrame(loop);
+  })(0);
+}
+function closeFull() {
+  if (FS.anim) cancelAnimationFrame(FS.anim); FS.anim = null;
+  var d = document.getElementById("fsv"); if (d) { d.className = ""; d.innerHTML = ""; }
+  try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () { }); } catch (e) { }
+}
 var breathRun = null;
 function startBreath() {
-  var dur = (S.brDur || 3) * 60, snd = S.brSnd == null ? "tone" : S.brSnd, end = Date.now() + dur * 1000;
-  actx(); if (snd && snd !== "tone") startSound(snd, 0.25);
+  var dur = (S.brDur || 3) * 60, end = Date.now() + dur * 1000;
+  try { stopAllSounds(); } catch (e) { }
   document.getElementById("bctl").style.display = "none"; var ex = document.getElementById("bexpl"); if (ex) ex.style.display = "none"; var ht = document.querySelector("#bctl + .hint"); if (ht) ht.style.display = "none";
   var bc = document.getElementById("bc"), bt = document.getElementById("bt"), bl = document.getElementById("bleft");
-  function phase(name, ms, scale) { if (!bc.isConnected) return; bt.textContent = T(name); bc.style.transitionDuration = ms + "ms"; bc.style.transform = "scale(" + scale + ")"; }
-  function cycle() {
+  // ο κύκλος μεγαλώνει (4''), μένει (2''), μικραίνει (6''): με κίνηση CSS, ίδια σε όλα τα κινητά
+  bc.classList.remove("go"); void bc.offsetWidth; bc.classList.add("go");
+  var t0 = Date.now();
+  function tick() {
     if (!bc.isConnected) return;
-    var rem = Math.max(0, Math.round((end - Date.now()) / 1000));
+    var now = Date.now(), rem = Math.max(0, Math.round((end - now) / 1000));
+    if (now >= end) {
+      bc.classList.remove("go"); bc.style.transform = "scale(1.15)"; bt.textContent = T("Μπράβο 🌿"); bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>';
+      rxLater(function () { var c = document.getElementById("bctl"); if (c) c.style.display = "block"; var ex2 = document.getElementById("bexpl"); if (ex2) ex2.style.display = "block"; var ht2 = document.querySelector("#bctl + .hint"); if (ht2) ht2.style.display = "block"; }, 2500);
+      return;
+    }
+    var p = ((now - t0) % 12000) / 1000, name = p < 4 ? "Εισπνοή…" : p < 6 ? "Κράτα…" : "Εκπνοή…";
+    if (bt.dataset.ph !== name) { bt.dataset.ph = name; bt.textContent = T(name); }
     bl.textContent = T("Απομένουν") + " " + Math.floor(rem / 60) + ":" + ("0" + rem % 60).slice(-2);
-    if (Date.now() >= end) { stopAllSounds(); chime(); bt.textContent = T("Μπράβο 🌿"); bc.style.transform = "scale(1.15)"; bl.innerHTML = '<b>' + T("Πώς νιώθεις τώρα;") + '</b>'; rxLater(function () { if (document.getElementById("bctl")) document.getElementById("bctl").style.display = "block"; var ex2 = document.getElementById("bexpl"); if (ex2) ex2.style.display = "block"; var ht2 = document.querySelector("#bctl + .hint"); if (ht2) ht2.style.display = "block"; }, 2500); return; }
-    phase("Εισπνοή…", 4000, 1.6); if (snd && bc.isConnected) breathTone("in", 4);
-    rxLater(function () { phase("Κράτα…", 2000, 1.6); if (snd && bc.isConnected) breathTone("hold", 2); }, 4000);
-    rxLater(function () { phase("Εκπνοή…", 6000, 1); if (snd && bc.isConnected) breathTone("out", 6); }, 6000);
-    rxLater(cycle, 12000);
+    rxLater(tick, 250);
   }
-  cycle();
+  tick();
 }
 function toggleCalmSound() {
   var sc = S.calmScene || "sea", map = { sea: "waves", forest: "birds", stars: null };
