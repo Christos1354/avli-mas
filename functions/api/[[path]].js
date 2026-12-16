@@ -481,6 +481,15 @@ var AvliCore = (function () {
       var p1 = await getPost(); if (p1.member_id !== me.id) throw E(403, "Μόνο ο κάτοχος μπορεί να την ανανεώσει.");
       await run(db, "UPDATE posts SET expires=? WHERE id=?", [now + LIFE, pidq]); return { ok: true };
     }
+    if (path === "edit" && method === "POST") {
+      var pe = await getPost(); if (pe.member_id !== me.id && !me.is_admin) throw E(403, "Μόνο ο κάτοχος μπορεί να τη διορθώσει.");
+      var et = str(body.title, 120), eb = str(body.body, 6000), epr = pe.section === "market" && pe.kind !== "Χαρίζω" ? str(body.price, 40) : pe.price, ea = str(body.area, 60);
+      if (!et && !eb && !(await first(db, "SELECT 1 x FROM photos WHERE post_id=?", [pidq])) && !pe.youtube) throw E(400, "Η ανάρτηση είναι άδεια. Αν δεν τη θέλεις, πάτα «Σβήσιμο».");
+      if ((pe.section === "market" || pe.section === "help") && !et) throw E(400, "Γράψε έναν τίτλο.");
+      var epend = !me.is_admin && bad(et, eb, epr, ea);
+      await run(db, "UPDATE posts SET title=?, body=?, price=?, area=?, hidden=? WHERE id=?", [et, eb, epr || "", ea, epend ? 2 : pe.hidden, pidq]);
+      return { ok: true, pending: epend };
+    }
     if (path === "delete" && method === "POST") {
       var p2 = await getPost(); if (p2.member_id !== me.id && !me.is_admin) throw E(403, "Δεν μπορείς να τη σβήσεις.");
       await db.batch(["photos", "reactions", "comments", "reports", "saved", "notes"].map(function (t) { return q(db, "DELETE FROM " + t + " WHERE post_id=?", [pidq]); })

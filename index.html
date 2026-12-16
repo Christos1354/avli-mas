@@ -166,6 +166,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 .breathc{width:125px;height:125px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFFFFF,#B8C6FF 40%,#C9A7F5 75%,#F7B2D9);box-shadow:0 0 60px rgba(160,140,255,.6);transform:scale(1);will-change:transform}
 .breathc.go{animation:brcyc 12s ease-in-out infinite}
 @keyframes brcyc{0%{transform:scale(1);animation-timing-function:ease-in-out}33.3%{transform:scale(1.45);animation-timing-function:ease-out}41.7%{transform:scale(1.65);animation-timing-function:ease-in-out}100%{transform:scale(1)}}
+.mybtns{display:flex;gap:8px;margin:8px 0 0}.mybtns .act{flex:1;background:#FFF3E0;font-weight:800}
 .bsteps{display:grid;gap:6px;text-align:left}.bsteps div{background:rgba(255,255,255,.85);border-radius:12px;padding:8px 12px;font-size:1.02em;border:2px solid transparent;transition:all .3s}.bsteps i{float:right;font-style:normal;color:var(--soft);font-weight:700}.bsteps div.on{border-color:#7F7FD5;background:#fff;box-shadow:0 2px 8px rgba(127,127,213,.3)}
 .scene{cursor:zoom-in}
 .fsbtn{position:absolute;left:12px;bottom:12px;border:0;border-radius:999px;height:58px;padding:0 18px;font-size:1.05em;font-weight:800;background:rgba(255,255,255,.88);cursor:pointer;font-family:inherit;color:#3B2F2A}
@@ -697,6 +698,15 @@ var AvliCore = (function () {
       var p1 = await getPost(); if (p1.member_id !== me.id) throw E(403, "Μόνο ο κάτοχος μπορεί να την ανανεώσει.");
       await run(db, "UPDATE posts SET expires=? WHERE id=?", [now + LIFE, pidq]); return { ok: true };
     }
+    if (path === "edit" && method === "POST") {
+      var pe = await getPost(); if (pe.member_id !== me.id && !me.is_admin) throw E(403, "Μόνο ο κάτοχος μπορεί να τη διορθώσει.");
+      var et = str(body.title, 120), eb = str(body.body, 6000), epr = pe.section === "market" && pe.kind !== "Χαρίζω" ? str(body.price, 40) : pe.price, ea = str(body.area, 60);
+      if (!et && !eb && !(await first(db, "SELECT 1 x FROM photos WHERE post_id=?", [pidq])) && !pe.youtube) throw E(400, "Η ανάρτηση είναι άδεια. Αν δεν τη θέλεις, πάτα «Σβήσιμο».");
+      if ((pe.section === "market" || pe.section === "help") && !et) throw E(400, "Γράψε έναν τίτλο.");
+      var epend = !me.is_admin && bad(et, eb, epr, ea);
+      await run(db, "UPDATE posts SET title=?, body=?, price=?, area=?, hidden=? WHERE id=?", [et, eb, epr || "", ea, epend ? 2 : pe.hidden, pidq]);
+      return { ok: true, pending: epend };
+    }
     if (path === "delete" && method === "POST") {
       var p2 = await getPost(); if (p2.member_id !== me.id && !me.is_admin) throw E(403, "Δεν μπορείς να τη σβήσεις.");
       await db.batch(["photos", "reactions", "comments", "reports", "saved", "notes"].map(function (t) { return q(db, "DELETE FROM " + t + " WHERE post_id=?", [pidq]); })
@@ -803,7 +813,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "16-12-2026 18:30";
+var VERSION = "16-12-2026 19:10";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", help: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -1377,6 +1387,7 @@ function postHtml(p) {
   }
   if (p.youtube) h += '<div class="yt" onclick="playYt(this,\'' + esc(p.youtube) + '\')"><img loading="lazy" src="https://i.ytimg.com/vi/' + esc(p.youtube) + '/hqdefault.jpg" alt=""><div class="play">▶️</div></div>';
   if (p.mine) h += '<div class="expire">⏳ Σβήνεται σε ' + daysLeft(p.expires) + ' ημέρες · <a href="#" onclick="renew(\'' + p.id + '\');return false">ανανέωση</a></div>';
+  if (p.mine || (S.me && S.me.is_admin)) { S.postData = S.postData || {}; S.postData[p.id] = p; h += '<div class="mybtns"><button class="act" onclick="editPost(\'' + p.id + '\')">✏️ Διόρθωση</button><button class="act" onclick="delPost(\'' + p.id + '\')">🗑️ Σβήσιμο</button></div>'; }
   h += '<div class="actions">' +
     '<button class="act ' + (p.my_heart ? "on" : "") + '" onclick="react(\'' + p.id + '\',\'heart\',this)">❤️ <span>' + (p.heart || "") + '</span></button>' +
     '<button class="act candle ' + (p.my_candle ? "on" : "") + '" onclick="react(\'' + p.id + '\',\'candle\',this)" title="Σε σκέφτομαι">🕯️ <span>' + (p.candle || "") + '</span></button>' +
@@ -1431,6 +1442,30 @@ async function renew(id) { try { await api("renew", { body: { id: id } }); close
 async function delPost(id) {
   if (!confirm(T("Σίγουρα να σβηστεί; Δεν γυρίζει πίσω."))) return;
   try { await api("delete", { body: { id: id } }); closeModal(); var el = document.getElementById("p_" + id); if (el) el.remove(); toast("Σβήστηκε."); refreshMe().then(drawNav); } catch (e) { toast(e.message); }
+}
+function editPost(id) {
+  var p = (S.postData || {})[id]; if (!p) return;
+  var isM = p.section === "market";
+  var h = '<h3 style="margin-top:0">✏️ Διόρθωση</h3>' +
+    '<label>Τίτλος' + (isM || p.section === "help" ? "" : " (αν θέλεις)") + '</label><input type="text" id="e_title" maxlength="120">' +
+    '<label>Κείμενο</label><textarea id="e_body" rows="8" maxlength="6000"></textarea>' +
+    (isM && p.kind !== "Χαρίζω" ? '<label>Τιμή</label><input type="text" id="e_price" maxlength="40">' : "") +
+    (p.area || isM ? '<label>Περιοχή</label><input type="text" id="e_area" maxlength="60">' : "") +
+    '<button class="btn big olive" onclick="saveEdit(\'' + id + '\')">✔ Αποθήκευση</button><button class="btn big ghost" onclick="closeModal()">Άκυρο</button>';
+  modal(h);
+  document.getElementById("e_title").value = p.title || ""; document.getElementById("e_body").value = p.body || "";
+  var pr = document.getElementById("e_price"); if (pr) pr.value = p.price || "";
+  var ar = document.getElementById("e_area"); if (ar) ar.value = p.area || "";
+}
+async function saveEdit(id) {
+  var g = function (k) { var e = document.getElementById(k); return e ? e.value : ""; };
+  var p = S.postData[id], nv = { id: id, title: g("e_title").trim(), body: g("e_body").trim(), price: document.getElementById("e_price") ? g("e_price").trim() : p.price, area: document.getElementById("e_area") ? g("e_area").trim() : p.area };
+  try {
+    var r = await api("edit", { body: nv });
+    closeModal(); toast(r.pending ? "Αποθηκεύτηκε· περιμένει έγκριση από τον διαχειριστή." : "Διορθώθηκε ✔");
+    p.title = nv.title; p.body = nv.body; p.price = nv.price; p.area = nv.area; if (r.pending) p.hidden = 2;
+    var el = document.getElementById("p_" + id); if (el) el.outerHTML = postHtml(p);
+  } catch (e) { toast(e.message); }
 }
 async function reportPost(id) { try { await api("report", { body: { id: id, reason: document.getElementById("rreason").value } }); closeModal(); toast("Ευχαριστούμε. Ο διαχειριστής θα το δει."); } catch (e) { toast(e.message); } }
 
