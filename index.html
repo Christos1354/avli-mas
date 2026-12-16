@@ -803,7 +803,7 @@ var AvliCore = (function () {
 </script>
 <script>
 "use strict";
-var VERSION = "16-12-2026 16:00";
+var VERSION = "16-12-2026 18:30";
 var DAY = 86400000;
 var S = { mode: "live", me: null, view: "avli", ping: null, filters: { avli: "", market: "", help: "", cat: "", search: "", area: "" }, draft: null };
 var $app = document.getElementById("app"), $nav = document.getElementById("nav"), $layer = document.getElementById("layer");
@@ -2349,7 +2349,7 @@ var RELAX_PAGES = {
     var dur = S.brDur || 3;
     $app.innerHTML = rxHead("🌬️", "Ανάσα") +
       '<div class="card" style="text-align:center;background:linear-gradient(180deg,#EAF4FF,#FDF0FF);padding:12px 14px">' +
-      '<div class="bsteps"><div id="bs0">👃 <b>Εισπνοή</b> από τη μύτη <i>4″</i></div><div id="bs1">➕ <b>Λίγο ακόμη</b> αέρα <i>1″</i></div><div id="bs2">👄 <b>Εκπνοή</b> από το στόμα, αργά <i>7″</i></div></div>' +
+      '<div class="bsteps"><div id="bs0"><b>Εισπνοή</b> από τη μύτη <i>4″</i></div><div id="bs1"><b>Λίγο ακόμη</b> αέρα <i>1″</i></div><div id="bs2"><b>Εκπνοή</b> από το στόμα, αργά <i>7″</i></div></div>' +
       '<div class="breathwrap"><div class="breathc" id="bc"></div><div class="breatht" id="bt">Έτοιμος;</div></div>' +
       '<div id="bleft" style="min-height:1.5em;font-weight:700;color:#5A4F9F"></div>' +
       '<div id="bctl"><div class="chips" style="justify-content:center;margin:4px 0">' + [1, 3, 5].map(function (m) { return '<button class="chip ' + (dur === m ? "on" : "") + '" onclick="S.brDur=' + m + ';RELAX_PAGES.breath()">' + m + ' λεπτ' + (m === 1 ? "ό" : "ά") + '</button>'; }).join("") + '</div>' +
