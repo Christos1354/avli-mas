@@ -1,9 +1,9 @@
 // Λουκέτα των εφαρμογών — 23-12-2026. Κοινός πίνακας για όλες τις εφαρμογές του Χρίστου.
-// GET  -> { "Οκτώηχος": 1, "Σοφοί": 0, ... }  (0 = ανοιχτή, αλλιώς η στιγμή που κλειδώθηκε)
+// GET  -> { "Οκτώηχος": 1, "Σοφοί": 0, ... }  (0 = ανοιχτή, 1 = κλειδωμένη). Σταθερό 1: όποια συσκευή έγραψε μία φορά τον κωδικό δεν τον ξαναγράφει.
 // POST -> μόνο με το προσωπικό κλειδί (εδώ υπάρχει μόνο το αποτύπωμά του) ΚΑΙ τον κωδικό που όρισε ο Χρίστος στη σελίδα.
 //   { key, ti:"state" } | { key, ti:"orise", code } | { key, ti:"mpes", code } -> { token } | { key, token, app, on }
 // 5 λάθος κωδικοί -> κλείδωμα 15 λεπτά. Για μηδενισμό ξεχασμένου κωδικού: αύξησε το GENIA κατά 1.
-const GENIA = 1, ORIO = 5, PAFSI = 15 * 60000, SYNEDRIA = 20 * 60000;
+const GENIA = 1, ORIO = 5, PAFSI = 15 * 60000, SYNEDRIA = 20 * 60000, THYMATAI = 365 * 24 * 3600000; // THYMATAI: συσκευή που διάλεξε «Να με θυμάται»
 const SELIDA = "https://efarmoges-4all.pages.dev";
 const KEYHASH = "1f5f81602cee708db73587b9c9ba0836d45fbd4b431b6ad448b715ba87ca1efc";
 const APPS = ["InnerLife", "InnerLife 4all", "InnerLight 4all", "Οι εφαρμογές του Χρίστου", "Συγχορδίες", "Μαθαίνω κιθάρα", "Αγγλικά σε 5 λεπτά", "Οκτώηχος", "Διαστήματα", "Σοφοί", "Το Πρόγραμμά μας", "Παγκόσμιος Παλμός", "Αυτοεξέλιξη", "Αυτογνωσία", "Καλή Μέρα μου", "Η Αυλή μας", "Παίζω με τον Παππού", "Φύλακας", "Αλήθεια ή AI", "Σοφία του Κόσμου", "Μικρός Ζωγράφος", "Παιχνιδόκοσμος", "Κωδικοί QR", "Μια ζωή, μια ιστορία", "Έτοιμος για τη Ζωή", "Υγεία", "Self-care", "Φωτογραφίες", "Μνήμη και Σοφία", "Μαθήματα Αγγλικών (παλιά έκδοση)"];
@@ -18,7 +18,7 @@ async function pinakas(db) {
   let r;
   try { r = await q(); }
   catch (e) { await db.prepare("CREATE TABLE IF NOT EXISTS louketa(app TEXT PRIMARY KEY, ts INTEGER)").run(); r = await q(); }
-  (r.results || []).forEach(x => { if (x.app in m) m[x.app] = x.ts; });
+  (r.results || []).forEach(x => { if (x.app in m) m[x.app] = x.ts ? 1 : 0; });
   return m;
 }
 export async function onRequestOptions() { return new Response(null, { status: 204, headers: H }); }
@@ -32,10 +32,10 @@ async function apotypoma(code, salt) {
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(code.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
   return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: 15000 }, k, 256));
 }
-async function neaSynedria(db) {
+async function neaSynedria(db, menei) {
   const t = tyxaio(), now = Date.now();
   await db.prepare("DELETE FROM louketa_syn WHERE lixi < ?").bind(now).run();
-  await db.prepare("INSERT INTO louketa_syn(h, lixi) VALUES(?, ?)").bind(await sha(t), now + SYNEDRIA).run();
+  await db.prepare("INSERT INTO louketa_syn(h, lixi) VALUES(?, ?)").bind(await sha(t), now + (menei === true ? THYMATAI : SYNEDRIA)).run();
   return t;
 }
 export async function onRequestPost({ request, env }) {
@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
       const salt = tyxaio(), h = await apotypoma(c, salt);
       await db.prepare("INSERT OR IGNORE INTO louketa_kod(id, salt, h) VALUES(?, ?, ?)").bind(GENIA, salt, h).run();
       if ((await row()).salt !== salt) return out({ error: "yparxei" }, 409);
-      return out({ token: await neaSynedria(db) });
+      return out({ token: await neaSynedria(db, b.menei) });
     }
     if (b.ti === "mpes") {
       if (!(await row())) return out({ error: "oxi-orismenos" }, 409);
@@ -66,13 +66,15 @@ export async function onRequestPost({ request, env }) {
       if (await apotypoma(String(b.code || "").trim().slice(0, 200), u.salt) !== u.h)
         return u.lathi >= ORIO ? out({ error: "pafsi", lepta: 15 }, 429) : out({ error: "kodikos", menoun: ORIO - u.lathi }, 403);
       await db.prepare("UPDATE louketa_kod SET lathi = 0, mexri = 0 WHERE id = ?").bind(GENIA).run();
-      return out({ token: await neaSynedria(db) });
+      return out({ token: await neaSynedria(db, b.menei) });
     }
     const syn = (await db.prepare("SELECT lixi FROM louketa_syn WHERE h = ? AND lixi > ?").bind(await sha(String(b.token || "")), now).all()).results[0];
     if (!syn) return out({ error: "synedria" }, 401);
+    if (b.ti === "elegxos") return out({ ok: true });
+    if (b.ti === "eksodos") { await db.prepare("DELETE FROM louketa_syn WHERE h = ?").bind(await sha(String(b.token))).run(); return out({ ok: true }); }
     if (!APPS.includes(b.app)) return out({ error: "app" }, 400);
     await pinakas(db);
-    await db.prepare("INSERT INTO louketa(app, ts) VALUES(?, ?) ON CONFLICT(app) DO UPDATE SET ts = excluded.ts").bind(b.app, b.on ? now : 0).run();
+    await db.prepare("INSERT INTO louketa(app, ts) VALUES(?, ?) ON CONFLICT(app) DO UPDATE SET ts = excluded.ts").bind(b.app, b.on ? 1 : 0).run();
     return out(await pinakas(db));
   } catch (e) { return out({ error: "db" }, 500); }
 }
